@@ -27,7 +27,8 @@
 | 01 | Rokkan / 六環（ろっかん） | `worlds/01-rokkan.html` | https://claude.ai/artifact/RZ1Rown6PWuvP9hvfRg3ek （slug `c6d3645f-ef1c-453b-b87c-1555e421e56d`） | 動いた。面白いが**すぐに定常状態になった**（ユーザー、2026-12-12） |
 | 02 | Kareno / 枯れ野（かれの） | `worlds/02-kareno.html` | https://claude.ai/artifact/7xHL3juLqAxgBsVFPN7qQC （slug `384ecd52-c737-4e61-854b-6378efd9fe81`） | 動いた。**波が定期的に走る**（ユーザー、2026-12-13）。試作の予想どおり、リズムが繰り返す |
 | 03 | Tsudoi / 集い（つどい） | `worlds/03-tsudoi.html` | https://claude.ai/artifact/KeX4M3jUfjn8pZmMCFfAH3 （slug `97018a00-d81e-4b97-bc04-60c0f4a2d596`） | 「かわいいです。いい作品です」（ユーザー、2026-12-13） |
-| 04 | Nori / 法（のり） | `worlds/04-nori.html` | https://claude.ai/artifact/MZodXuTE272gXk8DfTGK7i （slug `a68b4f7e-617e-4096-b241-3bd9bbf64f45`） | 未観察 |
+| 04 | Nori / 法（のり） | `worlds/04-nori.html` | https://claude.ai/artifact/MZodXuTE272gXk8DfTGK7i （slug `a68b4f7e-617e-4096-b241-3bd9bbf64f45`） | 動いた。「The laws now alive がかっこいい。どんどん変化するのでずっとみれます」（ユーザー、2026-12-13）。**初めて「定常・周期」と言われなかった宇宙** |
+| 05 | Super Tsudoi | `worlds/05-super-tsudoi.html` | https://claude.ai/artifact/2KSCSCN7aM57kkmMPUWYkF （slug `0aac0e08-2ea4-42c2-a068-e7a5d9b70020`） | 未観察 |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -140,3 +141,25 @@
 - 今の定数（試作 6000 刻まで）: 個体数は約 420 で安定、200 刻あたり 100 前後が生まれて死ぬ。s の 12 区分の個数は、ある区分が増えて別の区分が絶える入れ替わりが続き、平均の向きは不規則にさまよう。区画ごとの向きもばらばらで、Kareno のような全体同期は見えない。総エネルギーは 500.0 のまま。
 - w の平均は s の平均のほぼ反対を向き続ける。平均場で考えると w は s の平均を追い、s は w の平均から逃げるので、止まる点がない（Claude の解釈）。
 - 本体の大きさ（W=200, N0=2000）では試作していない。長時間で多様性が一つの型に潰れないかは未確認。
+
+# 05 Super Tsudoi
+
+ユーザーの希望「Tsudoi を太陽がもっと圧倒的になるようにして、Super Tsudoi をみたい」（2026-12-13）から。名前もユーザーのもの。
+**法則は Tsudoi と同じ四つ。変えたのは誕生の雲だけ**（とラベルのしきい値）。
+
+## 誕生
+
+- 位置: 単位円内の一様な点 (a, b) を |p|³ 倍して R0 倍（中心からの距離が一様円盤の半径の 4 乗。内側の質量は √(r/R0) に比例し、半分が r<25 に入る）。
+- 初速: その場の円軌道速度 `√(MTOT×√u / r)`（u=r/R0）に `SPIN × u⁴` を掛けた接線速度（`SPIN=1.4`）。内側はほぼ静止して中心へ落ち、縁だけが回り続ける。
+- 計算は √ と掛け算だけ（濃さを 4 乗にしたのは、3 乗だと立方根が要るため）。
+- ラベル: star は全質量の 20% 以上（Tsudoi は 8%）。
+
+試作: `python3 worlds/05-super-tsudoi-proto.py <種子の整数> <刻数> [CONC=4 POW=4 SPIN=1.4 N=400 ...]`
+
+## Super Tsudoi で分かったこと（試作 N=400、9000 刻、2026-12-13）
+
+- 回転の指数 POW（速度が u の何乗で外へ増えるか）を上げるほど主星が重くなる。POW=1 で 58〜66%、2 で 63〜73%、3 で 74〜78%、4 で 78〜82%。
+- 採用した POW=4, SPIN=1.4（種子 1）: 主星 82%、次が 8.5%、あとは 2% 以下が 18 体、惑星判定 12、月判定 1。
+- どの設定でも 5〜14% の二番手が一つ残る。太陽 99% にはまだ遠い。
+- 月は Tsudoi より少なめ（主星が強く、惑星のまわりに留まりにくいと見られる。Claude の解釈）。POW=3 のほうが月は多かった（判定 5）。
+- 本体の N=1200 では試作していない。
