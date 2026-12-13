@@ -14,5 +14,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 06 | [Oboro](worlds/06-oboro.html) | Six quanta spread over space as waves. When two meet, each is found at one place as a particle, and spreads again. |
 | 07 | [Musubi](worlds/07-musubi.html) | The only elements are closed strings. They vibrate, and wherever they cross they join into longer strings or split into shorter ones. |
 | 08 | [Yadori](worlds/08-yadori.html) | Quantum waves lodge around heavy cores as glowing clouds. Cores that share a cloud bind into molecules, and the groups form and break. |
+| 09 | [Tsuzuri](worlds/09-tsuzuri.html) | Four kinds of bases, A, T, G and C, pair up and link into strands. A strand is a template for its complement, and since every link decays, a sequence lasts only by being copied. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.

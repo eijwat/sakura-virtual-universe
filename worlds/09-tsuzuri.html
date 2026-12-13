@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsuzuri</title>
+<meta name="claude:search" content="Tsuzuri is a two-dimensional toy universe of the four letters of DNA. Bases A, T, G and C drift as coloured dots, pair A with T and G with C, and link into strands. A strand acts as a template on which a complementary strand is assembled, a travelling band of warmth pulls the two apart, and every link decays, so a sequence lasts only by being copied. Template replication, heredity, origin of life, simulation to watch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#sky.dragging { cursor: grabbing; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: four kinds of bases pairing, linking into strands and copying them"></canvas></div>
+
+<header class="plate">
+  <h1>Tsuzuri<small>cosmo 09</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>strands</dt><dd id="oStr">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A plane 112 wide with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Bases.</b> There are 1,200, of four kinds: A, T, G and C. They drift and bump into each other, and the total of their motion never changes.</span></li>
+      <li><span><b>Pairs.</b> A pairs with T, and G with C, when they come close and at least one of them is part of a strand. A base holds one partner.</span></li>
+      <li><span><b>Links.</b> Two bases link when their partners are linked to each other. This is how a strand is copied. Two bases also link when they collide very hard, which is rare. A base holds two links, and a strand never closes into a ring.</span></li>
+      <li><span><b>Day.</b> A band of warmth travels across the plane. Inside it pairs fall apart and none form.</span></li>
+      <li><span><b>Decay.</b> Every link breaks 6,000 ticks after it formed.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Strands now</h2>
+    <ul class="legend" aria-label="Colours of the four bases">
+      <li><i id="lgA"></i>A</li><li><i id="lgT"></i>T</li><li><i id="lgG"></i>G</li><li><i id="lgC"></i>C</li>
+    </ul>
+    <ol class="fams" id="fams"></ol>
+    <p>The sequences with the most copies, three bases or longer. A strand, its mirror and its complement count as one family.</p>
+  </section>
+
+  <section>
+    <h2>Copied or by chance</h2>
+    <dl class="tally">
+      <dt>Links made by copying</dt><dd id="oCopy">0</dd>
+      <dt>Links made by collision</dt><dd id="oHit">0</dd>
+      <dt>Bases still free</dt><dd id="oFree">0</dd>
+    </dl>
+    <p>Randomness is used only at birth, to scatter the bases. No strand exists at birth. Since every link decays, a sequence lasts only as long as it keeps being copied. Drag the view to slide the universe.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="2">×2</button>
+    <button type="button" data-speed="4">×4</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var W = 112;        // side of the torus
+  var N = 1200;       // bases
+  var KR = 0.2;       // push between bases closer than 1
+  var KL = 0.2;       // spring of a link (rest length 1)
+  var KP = 0.1;       // spring of a pair (rest length 1)
+  var VT = 0.1;       // speed of a base (root mean square), held constant
+  var RP = 1.5;       // reach of pairing
+  var RL = 1.6;       // reach of linking by copying
+  var RS = 0.4;       // reach of linking by collision
+  var PERIOD = 2000;  // ticks for the day to travel once around
+  var DAY = 0.25;     // width of the day, as a share of the plane
+  var LIFE = 6000;    // ticks a link lasts
+  var G = 56;         // grid cells per side, for finding neighbours
+  var BASE = 4;       // ticks per frame at ×1
+  var CS = W / G, HW = W / 2, RP2 = RP * RP, RL2 = RL * RL, RS2 = RS * RS, DAYW = DAY * W;
+  var LET = 'ATGC';   // kinds 0 1 2 3; the partner of kind k is k ^ 1
+
+  // ───────── state ─────────
+  var x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N);
+  var fx = new Float64Array(N), fy = new Float64Array(N);
+  var kind = new Uint8Array(N);
+  var l0 = new Int32Array(N), l1 = new Int32Array(N), t0 = new Int32Array(N), t1 = new Int32Array(N), pr = new Int32Array(N);
+  var head = new Int32Array(G * G), nxt = new Int32Array(N);
+  var ci = [], cj = [], cd = [], nc = 0;
+  var tick = 0, seed = '', sun = 0, copied = 0, chance = 0;
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    for (i = 0; i < N; i++) x[i] = rnd() * W;
+    for (i = 0; i < N; i++) y[i] = rnd() * W;
+    for (i = 0; i < N; i++) vx[i] = rnd() * 2 - 1;
+    for (i = 0; i < N; i++) vy[i] = rnd() * 2 - 1;
+    for (i = 0; i < N; i++) { kind[i] = i % 4; l0[i] = -1; l1[i] = -1; t0[i] = 0; t1[i] = 0; pr[i] = -1; }
+    tick = 0; sun = 0; copied = 0; chance = 0;
+  }
+
+  function linked(i, j) { return l0[i] === j || l1[i] === j; }
+  function links(i) { return (l0[i] >= 0 ? 1 : 0) + (l1[i] >= 0 ? 1 : 0); }
+  function half(u, v, t) { if (l0[u] < 0) { l0[u] = v; t0[u] = t; } else { l1[u] = v; t1[u] = t; } }
+  function unhalf(u, v) { if (l0[u] === v) l0[u] = -1; else if (l1[u] === v) l1[u] = -1; }
+  function cut(i, j) { unhalf(i, j); unhalf(j, i); }
+  function inDay(i) { var d = x[i] - sun; if (d < 0) d += W; return d < DAYW; }
+  // true if j can be reached from i along links (they are on the same strand)
+  function sameStrand(i, j) {
+    for (var e = 0; e < 2; e++) {
+      var p = i, c = e ? l1[i] : l0[i];
+      while (c >= 0) {
+        if (c === j) return true;
+        var n = l0[c] !== p ? l0[c] : l1[c];
+        p = c; c = n;
+      }
+    }
+    return false;
+  }
+  function spring(i, j, k) {
+    var dx = x[j] - x[i], dy = y[j] - y[i];
+    if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
+    if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
+    var d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 0) { var f = k * (d - 1) / d; fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy; }
+  }
+
+  // ───────── one tick ─────────
+  function step() {
+    var i, j, c, cx, cy, ox, oy, dx, dy, d2, d, f, n;
+    head.fill(-1);
+    for (i = 0; i < N; i++) {
+      c = (Math.floor(y[i] / CS) % G) * G + Math.floor(x[i] / CS) % G;
+      nxt[i] = head[c]; head[c] = i;
+    }
+    fx.fill(0); fy.fill(0); nc = 0;
+    // pushes, and the list of close pairs
+    for (cy = 0; cy < G; cy++) for (cx = 0; cx < G; cx++) {
+      for (i = head[cy * G + cx]; i >= 0; i = nxt[i]) {
+        for (oy = -1; oy <= 1; oy++) for (ox = -1; ox <= 1; ox++) {
+          var yy = cy + oy, xx = cx + ox;
+          if (yy < 0) yy += G; else if (yy >= G) yy -= G;
+          if (xx < 0) xx += G; else if (xx >= G) xx -= G;
+          for (j = head[yy * G + xx]; j >= 0; j = nxt[j]) {
+            if (j <= i) continue;
+            dx = x[j] - x[i]; dy = y[j] - y[i];
+            if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
+            if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
+            d2 = dx * dx + dy * dy;
+            if (d2 >= RL2) continue;
+            ci[nc] = i; cj[nc] = j; cd[nc] = d2; nc++;
+            if (d2 < 1 && d2 > 0) {
+              d = Math.sqrt(d2); f = KR * (1 - d) / d;
+              fx[i] -= f * dx; fy[i] -= f * dy; fx[j] += f * dx; fy[j] += f * dy;
+            }
+          }
+        }
+      }
+    }
+    // springs
+    for (i = 0; i < N; i++) {
+      if (l0[i] > i) spring(i, l0[i], KL);
+      if (l1[i] > i) spring(i, l1[i], KL);
+      if (pr[i] > i) spring(i, pr[i], KP);
+    }
+    // motion, with the total held constant
+    var s = 0;
+    for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; s += vx[i] * vx[i] + vy[i] * vy[i]; }
+    var sc = VT * Math.sqrt(N / s);
+    for (i = 0; i < N; i++) {
+      vx[i] *= sc; vy[i] *= sc;
+      var X = x[i] + vx[i], Y = y[i] + vy[i];
+      if (X >= W) X -= W; else if (X < 0) X += W;
+      if (Y >= W) Y -= W; else if (Y < 0) Y += W;
+      if (X >= W) X = 0;
+      if (Y >= W) Y = 0;
+      x[i] = X; y[i] = Y;
+    }
+    tick++;
+    sun = (tick * W / PERIOD) % W;
+    // day and decay
+    for (i = 0; i < N; i++) {
+      j = pr[i];
+      if (j > i && (inDay(i) || inDay(j))) { pr[i] = -1; pr[j] = -1; }
+      if (l0[i] >= 0 && tick - t0[i] >= LIFE) cut(i, l0[i]);
+      if (l1[i] >= 0 && tick - t1[i] >= LIFE) cut(i, l1[i]);
+    }
+    // pairs
+    for (c = 0; c < nc; c++) {
+      i = ci[c]; j = cj[c];
+      if (cd[c] < RP2 && (kind[i] ^ 1) === kind[j] && pr[i] < 0 && pr[j] < 0 && !linked(i, j) &&
+          links(i) + links(j) > 0 && !inDay(i) && !inDay(j)) { pr[i] = j; pr[j] = i; }
+    }
+    // links
+    for (c = 0; c < nc; c++) {
+      i = ci[c]; j = cj[c];
+      if (links(i) === 2 || links(j) === 2 || linked(i, j)) continue;
+      var p = pr[i], q = pr[j];
+      var byCopy = p >= 0 && q >= 0 && p !== j && linked(p, q);
+      if (!byCopy && cd[c] >= RS2) continue;
+      if (sameStrand(i, j)) continue;
+      half(i, j, tick); half(j, i, tick);
+      if (byCopy) copied++; else chance++;
+    }
+  }
+
+  // ───────── reading the strands (for the instruments, not a law) ─────────
+  var seen = new Uint8Array(N);
+  var census = { strands: 0, free: 0, top: [] };
+  function rev(s) { return s.split('').reverse().join(''); }
+  function read() {
+    var i, fam = {}, strands = 0, free = 0;
+    seen.fill(0);
+    for (i = 0; i < N; i++) {
+      var k = links(i);
+      if (k === 0) { free++; continue; }
+      if (seen[i] || k === 2) continue;
+      var q = '', cq = '', p = -1, c = i, len = 0;
+      while (c >= 0 && !seen[c]) {
+        seen[c] = 1; q += LET[kind[c]]; cq += LET[kind[c] ^ 1]; len++;
+        var n = (l0[c] >= 0 && l0[c] !== p) ? l0[c] : (l1[c] !== p ? l1[c] : -1);
+        p = c; c = n;
+      }
+      if (len < 3) continue;
+      strands++;
+      var a = [q, rev(q), cq, rev(cq)].sort()[0];
+      fam[a] = (fam[a] || 0) + 1;
+    }
+    var keys = Object.keys(fam);
+    keys.sort(function (u, v) { return fam[v] - fam[u] || (u < v ? -1 : u > v ? 1 : 0); });
+    census.strands = strands; census.free = free; census.top = [];
+    for (i = 0; i < keys.length && i < 8; i++) census.top.push([keys[i], fam[keys[i]]]);
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f';
+  var HEX = ['#ff6b8b', '#6fb7ff', '#f2e27a', '#7fe3c4'];   // A T G C
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512, panX = 0, panY = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi * 0.6)));
+    var p = Math.min(tilePx, 1280);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  function seg(i, j, s) {
+    var dx = x[j] - x[i], dy = y[j] - y[i], wrapped = false;
+    if (dx > HW) { dx -= W; wrapped = true; } else if (dx < -HW) { dx += W; wrapped = true; }
+    if (dy > HW) { dy -= W; wrapped = true; } else if (dy < -HW) { dy += W; wrapped = true; }
+    bctx.moveTo(x[i] * s, y[i] * s); bctx.lineTo((x[i] + dx) * s, (y[i] + dy) * s);
+    if (wrapped) { bctx.moveTo(x[j] * s, y[j] * s); bctx.lineTo((x[j] - dx) * s, (y[j] - dy) * s); }
+  }
+  function draw() {
+    var B = buf.width, s = B / W, i, k;
+    bctx.globalAlpha = 1;
+    bctx.fillStyle = VOID_HEX; bctx.fillRect(0, 0, B, B);
+    // the day
+    bctx.fillStyle = 'rgba(242, 198, 109, .10)';
+    bctx.fillRect(sun * s, 0, DAYW * s, B);
+    if (sun + DAYW > W) bctx.fillRect((sun - W) * s, 0, DAYW * s, B);
+    // pairs, then links
+    bctx.lineCap = 'round';
+    bctx.strokeStyle = 'rgba(235, 232, 223, .32)'; bctx.lineWidth = Math.max(1, s * 0.12);
+    bctx.beginPath();
+    for (i = 0; i < N; i++) if (pr[i] > i) seg(i, pr[i], s);
+    bctx.stroke();
+    bctx.strokeStyle = 'rgba(235, 232, 223, .85)'; bctx.lineWidth = Math.max(1, s * 0.26);
+    bctx.beginPath();
+    for (i = 0; i < N; i++) { if (l0[i] > i) seg(i, l0[i], s); if (l1[i] > i) seg(i, l1[i], s); }
+    bctx.stroke();
+    // bases: free ones small and dim, bases on a strand full
+    for (k = 0; k < 4; k++) {
+      bctx.fillStyle = HEX[k];
+      for (var pass = 0; pass < 2; pass++) {
+        var rad = pass ? s * 0.42 : s * 0.26;
+        bctx.globalAlpha = pass ? 1 : 0.55;
+        bctx.beginPath();
+        for (i = k; i < N; i += 4) {
+          if ((links(i) > 0 ? 1 : 0) !== pass) continue;
+          var px = x[i] * s, py = y[i] * s;
+          bctx.moveTo(px + rad, py); bctx.arc(px, py, rad, 0, 6.283185307179586);
+          var ex = px < rad ? B : (px > B - rad ? -B : 0), ey = py < rad ? B : (py > B - rad ? -B : 0);
+          if (ex) { bctx.moveTo(px + ex + rad, py); bctx.arc(px + ex, py, rad, 0, 6.283185307179586); }
+          if (ey) { bctx.moveTo(px + rad, py + ey); bctx.arc(px, py + ey, rad, 0, 6.283185307179586); }
+          if (ex && ey) { bctx.moveTo(px + ex + rad, py + ey); bctx.arc(px + ex, py + ey, rad, 0, 6.283185307179586); }
+        }
+        bctx.fill();
+      }
+    }
+    bctx.globalAlpha = 1;
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2 + panX), oy = Math.round((sky.height - T) / 2 + panY);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oStr = document.getElementById('oStr'), oSeed = document.getElementById('oSeed');
+  var oCopy = document.getElementById('oCopy'), oHit = document.getElementById('oHit'), oFree = document.getElementById('oFree');
+  var seedIn = document.getElementById('seedIn'), famsEl = document.getElementById('fams');
+  ['lgA', 'lgT', 'lgG', 'lgC'].forEach(function (id, k) { document.getElementById(id).style.background = HEX[k]; });
+  function updateUI() {
+    read();
+    oTick.textContent = tick.toLocaleString('en-US');
+    oStr.textContent = String(census.strands);
+    oCopy.textContent = copied.toLocaleString('en-US');
+    oHit.textContent = chance.toLocaleString('en-US');
+    oFree.textContent = String(census.free);
+    while (famsEl.firstChild) famsEl.removeChild(famsEl.firstChild);
+    for (var r = 0; r < census.top.length; r++) {
+      var li = document.createElement('li'), sq = document.createElement('span'), n = document.createElement('span');
+      sq.className = 'seq'; n.className = 'n';
+      var q = census.top[r][0];
+      for (var c = 0; c < q.length; c++) {
+        var ch = document.createElement('span');
+        ch.textContent = q[c]; ch.style.color = HEX[LET.indexOf(q[c])];
+        sq.appendChild(ch);
+      }
+      n.textContent = '×' + census.top[r][1];
+      li.appendChild(sq); li.appendChild(n); famsEl.appendChild(li);
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      for (var s = 0; s < speed * BASE; s++) step();
+      draw();
+      if (++frame % 20 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // drag to slide the universe
+  var drag = null;
+  sky.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    sky.classList.add('dragging');
+    try { sky.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  sky.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var r = sky.width / Math.max(1, sky.clientWidth);
+    panX = drag.px + (e.clientX - drag.x) * r;
+    panY = drag.py + (e.clientY - drag.y) * r;
+    if (!running) draw();
+  });
+  function endDrag() { drag = null; sky.classList.remove('dragging'); }
+  sky.addEventListener('pointerup', endDrag);
+  sky.addEventListener('pointercancel', endDrag);
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
