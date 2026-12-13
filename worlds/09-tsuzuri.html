@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tsuzuri</title>
+<title>Tsuzuri v3</title>
 <meta name="claude:search" content="Tsuzuri is a two-dimensional toy universe of the four letters of DNA. Bases A, T, G and C drift as coloured dots, pair A with T and G with C, and link into strands. A strand acts as a template on which a complementary strand is assembled, a travelling band of warmth pulls the two apart, and every link decays, so a sequence lasts only by being copied. Template replication, heredity, origin of life, simulation to watch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -131,7 +131,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
 <div id="stage"><canvas id="sky" aria-label="A toy universe: four kinds of bases pairing, linking into strands and copying them"></canvas></div>
 
 <header class="plate">
-  <h1>Tsuzuri<small>cosmo 09</small></h1>
+  <h1>Tsuzuri<small>cosmo 09 · v3</small></h1>
   <dl class="readout">
     <div><dt>tick</dt><dd id="oTick">0</dd></div>
     <div><dt>strands</dt><dd id="oStr">0</dd></div>
@@ -148,7 +148,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
       <li><span><b>Space.</b> A plane 112 wide with no edge. The right side joins the left, the top joins the bottom.</span></li>
       <li><span><b>Bases.</b> There are 1,200, of four kinds: A, T, G and C. They drift and bump into each other, and the total of their motion never changes.</span></li>
       <li><span><b>Pairs.</b> A pairs with T, and G with C, when they come close and at least one of them is on a strand of three or more. A base holds one partner.</span></li>
-      <li><span><b>Links.</b> Two bases link when their partners are linked to each other. This is how a strand is copied. Two bases without partners also link when they collide very hard, which is rare. A base holds two links, a strand resists bending, and it never closes into a ring.</span></li>
+      <li><span><b>Links.</b> Two bases link when their partners are linked to each other. This is how a strand is copied. Two bases without partners also link when they collide very hard, which is rare. A base holds two links. A strand resists bending, its bases move together, and it never closes into a ring.</span></li>
       <li><span><b>Day.</b> A band of warmth travels across the plane. Inside it pairs fall apart and none form.</span></li>
       <li><span><b>Decay.</b> When a link turns 8,000 ticks old, its whole strand falls apart into free bases.</span></li>
     </ol>
@@ -207,7 +207,8 @@ button.primary { border-color: var(--accent); color: var(--accent); }
   var PERIOD = 2000;  // ticks for the day to travel once around
   var DAY = 0.25;     // width of the day, as a share of the plane
   var LIFE = 8000;    // ticks a link lasts
-  var KB = 0.1;       // stiffness: spring between the two neighbours of a base (rest length 2)
+  var KB = 0.3;       // stiffness: spring between the two neighbours of a base (rest length 2)
+  var DAMP = 0.1;     // share of their difference in velocity that linked bases give up each tick
   var MINT = 3;       // a strand this long can hold partners
   var G = 56;         // grid cells per side, for finding neighbours
   var BASE = 4;       // ticks per frame at ×1
@@ -275,6 +276,10 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     if (d > 0) { var f = k * (d - rest) / d; fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy; }
   }
 
+  function together(i, j) {
+    var ax = DAMP * (vx[j] - vx[i]), ay = DAMP * (vy[j] - vy[i]);
+    vx[i] += ax; vy[i] += ay; vx[j] -= ax; vy[j] -= ay;
+  }
   // the whole strand of base i falls apart into free bases
   function release(c) {
     l0[c] = -1; l1[c] = -1;
@@ -346,8 +351,17 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     // stiffness
     for (i = 0; i < N; i++) if (l0[i] >= 0 && l1[i] >= 0) spring(l0[i], l1[i], KB, 2);
     // motion, with the total held constant
-    var s = 0;
-    for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; s += vx[i] * vx[i] + vy[i] * vy[i]; }
+    var s = 0, mx = 0, my = 0;
+    for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; }
+    // linked bases move together
+    for (i = 0; i < N; i++) {
+      if (l0[i] > i) together(i, l0[i]);
+      if (l1[i] > i) together(i, l1[i]);
+    }
+    // no drift of the whole, and the total held constant
+    for (i = 0; i < N; i++) { mx += vx[i]; my += vy[i]; }
+    mx /= N; my /= N;
+    for (i = 0; i < N; i++) { vx[i] -= mx; vy[i] -= my; s += vx[i] * vx[i] + vy[i] * vy[i]; }
     var sc = VT * Math.sqrt(N / s);
     for (i = 0; i < N; i++) {
       vx[i] *= sc; vy[i] *= sc;

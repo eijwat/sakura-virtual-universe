@@ -1,7 +1,7 @@
 import math,sys
 a=sys.argv
 seed=int(a[1]);T=int(a[2])
-o=dict(W=56,N=300,KR=0.2,KL=0.2,KP=0.1,VT=0.1,RP=1.5,RL=1.6,RS=0.4,PERIOD=2000,DAY=0.25,LIFE=8000,EVERY=2000,KB=0.1,WHOLE=1,MINT=3)
+o=dict(W=56,N=300,KR=0.2,KL=0.2,KP=0.1,VT=0.1,RP=1.5,RL=1.6,RS=0.4,PERIOD=2000,DAY=0.25,LIFE=8000,EVERY=2000,KB=0.3,WHOLE=1,MINT=3,DAMP=0.1)
 for s in a[3:]:
     k,v=s.split('=');o[k]=float(v)
 W=o['W'];N=int(o['N']);KR=o['KR'];KL=o['KL'];KP=o['KP'];VT=o['VT'];RP2=o['RP']**2;RL2=o['RL']**2;RS2=o['RS']**2
@@ -87,9 +87,20 @@ for t in range(1,T+1):
                 if d>0:
                     f=o['KB']*(d-2)/d
                     fx[j]+=f*dx;fy[j]+=f*dy;fx[k]-=f*dx;fy[k]-=f*dy
+    for i in range(N):
+        vx[i]+=fx[i];vy[i]+=fy[i]
+    if o['DAMP']:
+        C=o['DAMP']
+        for i in range(N):
+            for j in (l0[i],l1[i]):
+                if j>i:
+                    ax=C*(vx[j]-vx[i]);ay=C*(vy[j]-vy[i])
+                    vx[i]+=ax;vy[i]+=ay;vx[j]-=ax;vy[j]-=ay
+    mx=sum(vx)/N;my=sum(vy)/N
     s=0.0
     for i in range(N):
-        vx[i]+=fx[i];vy[i]+=fy[i];s+=vx[i]*vx[i]+vy[i]*vy[i]
+        vx[i]-=mx;vy[i]-=my
+        s+=vx[i]*vx[i]+vy[i]*vy[i]
     sc=VT*math.sqrt(N/s)
     for i in range(N):
         vx[i]*=sc;vy[i]*=sc
@@ -153,4 +164,11 @@ for t in range(1,T+1):
                 k=fam(s);f[k]=f.get(k,0)+1
         top=sorted(f.items(),key=lambda kv:(-kv[1],kv[0]))[:6]
         free=sum(1 for i in range(N) if nl(i)==0)
+        rv=0.0;nr=0;bd=0.0;nb=0
+        for i in range(N):
+            for j in (l0[i],l1[i]):
+                if j>i: rv+=math.sqrt((vx[j]-vx[i])**2+(vy[j]-vy[i])**2);nr+=1
+            if l0[i]>=0 and l1[i]>=0:
+                bd+=abs(math.sqrt(wrap(x[l0[i]]-x[l1[i]])**2+wrap(y[l0[i]]-y[l1[i]])**2)-2);nb+=1
+        print("relv",round(rv/max(nr,1),3),"bend",round(bd/max(nb,1),3),end=" ")
         print(t,"fam2+",sum(1 for v in f.values() if v>1),"of",len(f),"free",free,"pairs",sum(1 for i in range(N) if pr[i]>=0)//2,"len",sorted(hist.items()),"rings",rings,"spont",nsp,"templ",ntp,"top",top,flush=True)
