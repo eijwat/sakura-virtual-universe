@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oboro</title>
+<meta name="claude:search" content="Oboro is a two-dimensional toy universe in a quantum spirit. Six quanta are waves that spread, bend around each other and interfere with themselves, and when two of them meet each is found at a single place as a particle and begins to spread again. Soft coloured clouds with ripples and fringes glow on a dark sky. Wave and particle duality, Schrödinger equation, wavefunction collapse, simulation to watch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#sky.dragging { cursor: grabbing; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.quanta { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.quantum { display: grid; grid-template-columns: 14px 1fr 4.6em; gap: 8px; align-items: center; font-size: 12.5px; }
+.quantum .dot { width: 10px; height: 10px; border-radius: 50%; }
+.quantum .bar { height: 6px; background: rgba(235, 232, 223, .07); border-radius: 3px; overflow: hidden; }
+.quantum .bar i { display: block; height: 100%; border-radius: 3px; }
+.quantum .state { color: var(--dim); text-align: right; }
+.scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--dim); padding: 0 calc(4.6em + 8px) 0 22px; margin-bottom: 6px; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: six quanta spreading as waves and being found as particles"></canvas></div>
+
+<header class="plate">
+  <h1>Oboro<small>cosmo 06</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>meetings</dt><dd id="oMeet">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A plane of 128×128 cells with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Quanta.</b> There are six. A quantum is not at a place. It is a wave over all of space, two numbers in every cell. Its brightness in a cell is the chance of finding it there.</span></li>
+      <li><span><b>Wave.</b> Each wave moves by Schrödinger's equation. It spreads, bends, and interferes with itself.</span></li>
+      <li><span><b>Pressure.</b> A wave is pushed away from where the other quanta are bright.</span></li>
+      <li><span><b>Meeting.</b> The more two quanta overlap, the sooner they meet. When they meet, each is found at one single place, chosen by its brightness, and its wave begins again from that point.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Particle or wave</h2>
+    <div class="scale"><span>particle</span><span>wave</span></div>
+    <div class="quanta" id="quanta"></div>
+    <p>How far each quantum is spread over space right now. A ring on the sky marks the place where one was just found.</p>
+  </section>
+
+  <section>
+    <h2>Chance, seen from inside</h2>
+    <p>Randomness is used only at birth, to place the six quanta. The place where a quantum is found is read from the fine digits of the waves themselves, weighted by its brightness. Nothing inside this universe could predict it, yet the same seed gives the same history on any machine. Drag the view to slide the universe.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="2">×2</button>
+    <button type="button" data-speed="4">×4</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 128;        // cells per side (torus)
+  var K = 6;          // quanta
+  var DT = 0.2;       // time per tick
+  var GV = 4;         // pressure between quanta
+  var SEE = 1.3;      // how fast overlap turns into a meeting
+  var EVERY = 4;      // ticks between checks for meetings
+  var A_R = 6;        // radius of a quantum just found
+  var BASE = 4;       // ticks per frame at ×1
+  var MM = M * M;
+
+  // ───────── state ─────────
+  var Re = [], Im = [], rho = [], norm = new Float64Array(K), spread = new Float64Array(K);
+  for (var q0 = 0; q0 < K; q0++) { Re.push(new Float64Array(MM)); Im.push(new Float64Array(MM)); rho.push(new Float64Array(MM)); }
+  var tot = new Float64Array(MM);
+  var near = new Float64Array(K * K);   // how close each pair is to meeting, 0 to 1
+  var hit = new Float64Array(K);        // digits that choose the place, or -1
+  var tick = 0, meetings = 0, seed = '';
+  var flashes = [];
+
+  // the shape of a quantum just found: a smooth bump with no motion
+  var stDx = [], stDy = [], stV = [];
+  (function () {
+    var s = 0, dx, dy;
+    for (dy = -A_R; dy <= A_R; dy++) for (dx = -A_R; dx <= A_R; dx++) {
+      var r2 = dx * dx + dy * dy;
+      if (r2 < A_R * A_R) { var v = 1 - r2 / (A_R * A_R); v = v * v; stDx.push(dx); stDy.push(dy); stV.push(v); s += v * v; }
+    }
+    s = Math.sqrt(s);
+    for (var i = 0; i < stV.length; i++) stV[i] /= s;
+  })();
+  function place(k, c) {
+    var R = Re[k], I = Im[k], cx = c % M, cy = (c / M) | 0;
+    R.fill(0); I.fill(0);
+    for (var i = 0; i < stV.length; i++) {
+      var x = cx + stDx[i], y = cy + stDy[i];
+      if (x < 0) x += M; else if (x >= M) x -= M;
+      if (y < 0) y += M; else if (y >= M) y -= M;
+      R[y * M + x] = stV[i];
+    }
+  }
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s));
+    for (var k = 0; k < K; k++) { var c = Math.floor(rnd() * MM); place(k, c >= MM ? MM - 1 : c); }
+    near.fill(0); tick = 0; meetings = 0; flashes.length = 0;
+    measure();
+  }
+
+  // brightness of every quantum, and how far each is spread
+  function measure() {
+    var k, c;
+    tot.fill(0);
+    for (k = 0; k < K; k++) {
+      var R = Re[k], I = Im[k], P = rho[k], s = 0, s2 = 0;
+      for (c = 0; c < MM; c++) { var p = R[c] * R[c] + I[c] * I[c]; P[c] = p; tot[c] += p; s += p; s2 += p * p; }
+      norm[k] = s; spread[k] = s2 > 0 ? s * s / (MM * s2) : 0;
+    }
+  }
+
+  // one half of the wave law: T += sign × DT × (−½∇²F + V·F), V = pressure from the others
+  function push(F, T, P, sign) {
+    var g = sign * DT;
+    for (var y = 0; y < M; y++) {
+      var r = y * M, u = (y === 0 ? M - 1 : y - 1) * M, d = (y === M - 1 ? 0 : y + 1) * M;
+      for (var x = 0; x < M; x++) {
+        var c = r + x, f = F[c];
+        var lap = F[r + (x === 0 ? M - 1 : x - 1)] + F[r + (x === M - 1 ? 0 : x + 1)] + F[u + x] + F[d + x] - 4 * f;
+        T[c] += g * (-0.5 * lap + GV * (tot[c] - P[c]) * f);
+      }
+    }
+  }
+
+  // ───────── one tick ─────────
+  function step() {
+    var k, j, c;
+    measure();
+    for (k = 0; k < K; k++) {
+      push(Im[k], Re[k], rho[k], 1);
+      push(Re[k], Im[k], rho[k], -1);
+    }
+    tick++;
+    if (tick % EVERY !== 0) return;
+    // meetings
+    for (k = 0; k < K; k++) hit[k] = -1;
+    for (k = 0; k < K; k++) for (j = k + 1; j < K; j++) {
+      var a = rho[k], b = rho[j], o = 0;
+      for (c = 0; c < MM; c++) o += a[c] * b[c];
+      o /= norm[k] * norm[j];
+      var m = near[k * K + j] + SEE * EVERY * o;
+      if (m >= 1) {
+        m = 0; meetings++;
+        if (hit[k] < 0) hit[k] = o * 1e9;
+        if (hit[j] < 0) hit[j] = o * 7.3e8;
+      }
+      near[k * K + j] = m;
+    }
+    for (k = 0; k < K; k++) {
+      if (hit[k] < 0) continue;
+      // found at one place, chosen by brightness
+      var P = rho[k], target = (hit[k] - Math.floor(hit[k])) * norm[k], acc = 0, at = MM - 1;
+      for (c = 0; c < MM; c++) { acc += P[c]; if (acc > target) { at = c; break; } }
+      place(k, at);
+      flashes.push({ x: at % M, y: (at / M) | 0, k: k, age: 0 });
+    }
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  function rgb(hex) { var v = parseInt(hex.replace('#', ''), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f', VOID = rgb(VOID_HEX);
+  var HEX = ['#6fb7ff', '#7fe3c4', '#f2e27a', '#ff9d5c', '#ff6b8b', '#b693ff'], COL = [];
+  for (var hc = 0; hc < K; hc++) COL.push(rgb(HEX[hc]));
+
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var fld = document.createElement('canvas'); fld.width = M; fld.height = M;
+  var fctx = fld.getContext('2d');
+  var img = fctx.createImageData(M, M);
+  for (var ia = 3; ia < MM * 4; ia += 4) img.data[ia] = 255;
+  var lum = new Float32Array(MM * 3);
+  var tilePx = 512, panX = 0, panY = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi * 0.6)));
+    var p = Math.min(tilePx, 1280);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  function draw() {
+    var P = buf.width, s = P / M, d = img.data, k, c, o;
+    lum.fill(0);
+    for (k = 0; k < K; k++) {
+      var R = Re[k], I = Im[k], col = COL[k], scale = MM / (norm[k] > 0 ? norm[k] : 1);
+      for (c = 0; c < MM; c++) {
+        var b = Math.sqrt((R[c] * R[c] + I[c] * I[c]) * scale) * 0.22;
+        if (b > 1) b = 1;
+        o = c * 3; lum[o] += col[0] * b; lum[o + 1] += col[1] * b; lum[o + 2] += col[2] * b;
+      }
+    }
+    for (c = 0; c < MM; c++) {
+      o = c * 3; var p4 = c * 4;
+      d[p4] = VOID[0] + lum[o]; d[p4 + 1] = VOID[1] + lum[o + 1]; d[p4 + 2] = VOID[2] + lum[o + 2];
+    }
+    fctx.putImageData(img, 0, 0);
+    bctx.imageSmoothingEnabled = true;
+    bctx.globalAlpha = 1;
+    bctx.drawImage(fld, 0, 0, P, P);
+    // a ring where a quantum was just found
+    for (var f = flashes.length - 1; f >= 0; f--) {
+      var fl = flashes[f], life = fl.age / 40;
+      if (life >= 1) { flashes.splice(f, 1); continue; }
+      bctx.strokeStyle = HEX[fl.k]; bctx.globalAlpha = 1 - life; bctx.lineWidth = Math.max(1, s * 0.4);
+      bctx.beginPath(); bctx.arc((fl.x + 0.5) * s, (fl.y + 0.5) * s, s * (A_R + 6 * life), 0, 6.283185307179586); bctx.stroke();
+    }
+    bctx.globalAlpha = 1;
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2 + panX), oy = Math.round((sky.height - T) / 2 + panY);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oMeet = document.getElementById('oMeet'), oSeed = document.getElementById('oSeed');
+  var seedIn = document.getElementById('seedIn'), quantaEl = document.getElementById('quanta');
+  var bars = [], states = [];
+  function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function buildQuanta() {
+    for (var k = 0; k < K; k++) {
+      var row = el('div', 'quantum'), dot = el('span', 'dot'), bar = el('span', 'bar'), fill = el('i'), st = el('span', 'state');
+      dot.style.background = HEX[k]; fill.style.background = HEX[k];
+      bar.appendChild(fill); row.appendChild(dot); row.appendChild(bar); row.appendChild(st);
+      quantaEl.appendChild(row); bars.push(fill); states.push(st);
+    }
+  }
+  function updateUI() {
+    oTick.textContent = tick.toLocaleString('en-US');
+    oMeet.textContent = meetings.toLocaleString('en-US');
+    for (var k = 0; k < K; k++) {
+      var v = spread[k]; if (v > 1) v = 1;
+      bars[k].style.width = (Math.sqrt(v) * 100).toFixed(1) + '%';
+      states[k].textContent = v < 0.05 ? 'particle' : (v < 0.3 ? 'between' : 'wave');
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      for (var s = 0; s < speed * BASE; s++) step();
+      for (var f = 0; f < flashes.length; f++) flashes[f].age++;
+      draw();
+      if (++frame % 6 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); measure(); draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // drag to slide the universe
+  var drag = null;
+  sky.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    sky.classList.add('dragging');
+    try { sky.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  sky.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var r = sky.width / Math.max(1, sky.clientWidth);
+    panX = drag.px + (e.clientX - drag.x) * r;
+    panY = drag.py + (e.clientY - drag.y) * r;
+    if (!running) draw();
+  });
+  function endDrag() { drag = null; sky.classList.remove('dragging'); }
+  sky.addEventListener('pointerup', endDrag);
+  sky.addEventListener('pointercancel', endDrag);
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  buildQuanta();
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

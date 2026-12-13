@@ -11,5 +11,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 03 | [Tsudoi](worlds/03-tsudoi.html) | A turning cloud of grains pulls itself together into stars, planets and sometimes moons. |
 | 04 | [Nori](worlds/04-nori.html) | Every element carries its own law, feeds on what it is drawn to, and hands a slightly altered law to its children. |
 | 05 | [Super Tsudoi](worlds/05-super-tsudoi.html) | The laws of Tsudoi, begun from a cloud packed at its centre. One great sun forms, with planets and moons around it. |
+| 06 | [Oboro](worlds/06-oboro.html) | Six quanta spread over space as waves. When two meet, each is found at one place as a particle, and spreads again. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
