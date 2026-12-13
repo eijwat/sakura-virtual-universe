@@ -1,7 +1,7 @@
 import math,sys
 a=sys.argv
 seed=int(a[1]);T=int(a[2])
-o=dict(W=56,N=300,KR=0.2,KL=0.2,KP=0.1,VT=0.1,RP=1.5,RL=1.6,RS=0.4,PERIOD=2000,DAY=0.25,LIFE=6000,EVERY=2000)
+o=dict(W=56,N=300,KR=0.2,KL=0.2,KP=0.1,VT=0.1,RP=1.5,RL=1.6,RS=0.4,PERIOD=2000,DAY=0.25,LIFE=8000,EVERY=2000,KB=0.1,WHOLE=1,MINT=3)
 for s in a[3:]:
     k,v=s.split('=');o[k]=float(v)
 W=o['W'];N=int(o['N']);KR=o['KR'];KL=o['KL'];KP=o['KP'];VT=o['VT'];RP2=o['RP']**2;RL2=o['RL']**2;RS2=o['RS']**2
@@ -79,6 +79,14 @@ for t in range(1,T+1):
                 if d>0:
                     f=k*(d-1)/d
                     fx[i]+=f*dx;fy[i]+=f*dy;fx[j]-=f*dx;fy[j]-=f*dy
+    if o['KB']:
+        for i in range(N):
+            j=l0[i];k=l1[i]
+            if j>=0 and k>=0:
+                dx=wrap(x[k]-x[j]);dy=wrap(y[k]-y[j]);d=math.sqrt(dx*dx+dy*dy)
+                if d>0:
+                    f=o['KB']*(d-2)/d
+                    fx[j]+=f*dx;fy[j]+=f*dy;fx[k]-=f*dx;fy[k]-=f*dy
     s=0.0
     for i in range(N):
         vx[i]+=fx[i];vy[i]+=fy[i];s+=vx[i]*vx[i]+vy[i]*vy[i]
@@ -94,16 +102,34 @@ for t in range(1,T+1):
     for i in range(N):
         j=pr[i]
         if j>i and (inday(i) or inday(j)): pr[i]=-1;pr[j]=-1
-        if l0[i]>=0 and t-t0[i]>=LIFE: cut(i,l0[i])
-        if l1[i]>=0 and t-t1[i]>=LIFE: cut(i,l1[i])
+        if (l0[i]>=0 and t-t0[i]>=LIFE) or (l1[i]>=0 and t-t1[i]>=LIFE):
+            if o['WHOLE']:
+                for st0 in (l0[i],l1[i]):
+                    p_=i;c_=st0
+                    while c_>=0:
+                        n_=l0[c_] if l0[c_]!=p_ else l1[c_]
+                        l0[c_]=-1;l1[c_]=-1
+                        if pr[c_]>=0: pr[pr[c_]]=-1;pr[c_]=-1
+                        p_=c_;c_=n_
+                l0[i]=-1;l1[i]=-1
+                if pr[i]>=0: pr[pr[i]]=-1;pr[i]=-1
+            else:
+                if l0[i]>=0 and t-t0[i]>=LIFE: cut(i,l0[i])
+                if l1[i]>=0 and t-t1[i]>=LIFE: cut(i,l1[i])
+    slen=[1]*N
+    if o['MINT']>1:
+        st_,_r=strands()
+        for q_ in st_:
+            for i_ in q_: slen[i_]=len(q_)
+    MINT=o['MINT']
     for i,j,d2 in cand:
-        if d2<RP2 and kind[i]^1==kind[j] and pr[i]<0 and pr[j]<0 and not linked(i,j) and nl(i)+nl(j)>0 and not inday(i) and not inday(j):
+        if d2<RP2 and kind[i]^1==kind[j] and pr[i]<0 and pr[j]<0 and not linked(i,j) and ((slen[i]>=MINT or slen[j]>=MINT) if MINT>1 else nl(i)+nl(j)>0) and not inday(i) and not inday(j):
             pr[i]=j;pr[j]=i;npair+=1
     for i,j,d2 in cand:
         if nl(i)==2 or nl(j)==2 or linked(i,j): continue
         p=pr[i];q=pr[j]
         tp=p>=0 and q>=0 and p!=j and linked(p,q)
-        if not tp and d2>=RS2: continue
+        if not tp and (d2>=RS2 or p>=0 or q>=0): continue
         # a strand has two ends: no rings
         same=False
         for st0 in (l0[i],l1[i]):
@@ -123,7 +149,7 @@ for t in range(1,T+1):
         for s in st: hist[len(s)]=hist.get(len(s),0)+1
         f={}
         for s in st:
-            if len(s)>=3:
+            if len(s)>=max(3,o['MINT']):
                 k=fam(s);f[k]=f.get(k,0)+1
         top=sorted(f.items(),key=lambda kv:(-kv[1],kv[0]))[:6]
         free=sum(1 for i in range(N) if nl(i)==0)

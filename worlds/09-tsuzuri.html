@@ -147,10 +147,10 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     <ol class="rules">
       <li><span><b>Space.</b> A plane 112 wide with no edge. The right side joins the left, the top joins the bottom.</span></li>
       <li><span><b>Bases.</b> There are 1,200, of four kinds: A, T, G and C. They drift and bump into each other, and the total of their motion never changes.</span></li>
-      <li><span><b>Pairs.</b> A pairs with T, and G with C, when they come close and at least one of them is part of a strand. A base holds one partner.</span></li>
-      <li><span><b>Links.</b> Two bases link when their partners are linked to each other. This is how a strand is copied. Two bases also link when they collide very hard, which is rare. A base holds two links, and a strand never closes into a ring.</span></li>
+      <li><span><b>Pairs.</b> A pairs with T, and G with C, when they come close and at least one of them is on a strand of three or more. A base holds one partner.</span></li>
+      <li><span><b>Links.</b> Two bases link when their partners are linked to each other. This is how a strand is copied. Two bases without partners also link when they collide very hard, which is rare. A base holds two links, a strand resists bending, and it never closes into a ring.</span></li>
       <li><span><b>Day.</b> A band of warmth travels across the plane. Inside it pairs fall apart and none form.</span></li>
-      <li><span><b>Decay.</b> Every link breaks 6,000 ticks after it formed.</span></li>
+      <li><span><b>Decay.</b> When a link turns 8,000 ticks old, its whole strand falls apart into free bases.</span></li>
     </ol>
   </section>
 
@@ -170,7 +170,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
       <dt>Links made by collision</dt><dd id="oHit">0</dd>
       <dt>Bases still free</dt><dd id="oFree">0</dd>
     </dl>
-    <p>Randomness is used only at birth, to scatter the bases. No strand exists at birth. Since every link decays, a sequence lasts only as long as it keeps being copied. Drag the view to slide the universe.</p>
+    <p>Randomness is used only at birth, to scatter the bases. No strand exists at birth. Since every strand falls apart, a sequence lasts only as long as it keeps being copied. Drag the view to slide the universe.</p>
   </section>
 </aside>
 
@@ -206,7 +206,9 @@ button.primary { border-color: var(--accent); color: var(--accent); }
   var RS = 0.4;       // reach of linking by collision
   var PERIOD = 2000;  // ticks for the day to travel once around
   var DAY = 0.25;     // width of the day, as a share of the plane
-  var LIFE = 6000;    // ticks a link lasts
+  var LIFE = 8000;    // ticks a link lasts
+  var KB = 0.1;       // stiffness: spring between the two neighbours of a base (rest length 2)
+  var MINT = 3;       // a strand this long can hold partners
   var G = 56;         // grid cells per side, for finding neighbours
   var BASE = 4;       // ticks per frame at ×1
   var CS = W / G, HW = W / 2, RP2 = RP * RP, RL2 = RL * RL, RS2 = RS * RS, DAYW = DAY * W;
@@ -217,7 +219,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
   var fx = new Float64Array(N), fy = new Float64Array(N);
   var kind = new Uint8Array(N);
   var l0 = new Int32Array(N), l1 = new Int32Array(N), t0 = new Int32Array(N), t1 = new Int32Array(N), pr = new Int32Array(N);
-  var head = new Int32Array(G * G), nxt = new Int32Array(N);
+  var head = new Int32Array(G * G), nxt = new Int32Array(N), slen = new Int32Array(N);
   var ci = [], cj = [], cd = [], nc = 0;
   var tick = 0, seed = '', sun = 0, copied = 0, chance = 0;
 
@@ -265,12 +267,42 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     }
     return false;
   }
-  function spring(i, j, k) {
+  function spring(i, j, k, rest) {
     var dx = x[j] - x[i], dy = y[j] - y[i];
     if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
     if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
     var d = Math.sqrt(dx * dx + dy * dy);
-    if (d > 0) { var f = k * (d - 1) / d; fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy; }
+    if (d > 0) { var f = k * (d - rest) / d; fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy; }
+  }
+
+  // the whole strand of base i falls apart into free bases
+  function release(c) {
+    l0[c] = -1; l1[c] = -1;
+    if (pr[c] >= 0) { pr[pr[c]] = -1; pr[c] = -1; }
+  }
+  function dissolve(i) {
+    var a = l0[i], b = l1[i];
+    for (var e = 0; e < 2; e++) {
+      var p = i, c = e ? b : a;
+      while (c >= 0) {
+        var n = l0[c] !== p ? l0[c] : l1[c];
+        release(c);
+        p = c; c = n;
+      }
+    }
+    release(i);
+  }
+  // the length of the strand each base is on
+  function measure() {
+    var i, p, c, n, len;
+    slen.fill(1);
+    for (i = 0; i < N; i++) {
+      if (links(i) !== 1 || slen[i] !== 1) continue;
+      len = 0; p = -1; c = i;
+      while (c >= 0) { len++; n = (l0[c] >= 0 && l0[c] !== p) ? l0[c] : (l1[c] !== p ? l1[c] : -1); p = c; c = n; }
+      p = -1; c = i;
+      while (c >= 0) { slen[c] = len; n = (l0[c] >= 0 && l0[c] !== p) ? l0[c] : (l1[c] !== p ? l1[c] : -1); p = c; c = n; }
+    }
   }
 
   // ───────── one tick ─────────
@@ -307,10 +339,12 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     }
     // springs
     for (i = 0; i < N; i++) {
-      if (l0[i] > i) spring(i, l0[i], KL);
-      if (l1[i] > i) spring(i, l1[i], KL);
-      if (pr[i] > i) spring(i, pr[i], KP);
+      if (l0[i] > i) spring(i, l0[i], KL, 1);
+      if (l1[i] > i) spring(i, l1[i], KL, 1);
+      if (pr[i] > i) spring(i, pr[i], KP, 1);
     }
+    // stiffness
+    for (i = 0; i < N; i++) if (l0[i] >= 0 && l1[i] >= 0) spring(l0[i], l1[i], KB, 2);
     // motion, with the total held constant
     var s = 0;
     for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; s += vx[i] * vx[i] + vy[i] * vy[i]; }
@@ -330,14 +364,14 @@ button.primary { border-color: var(--accent); color: var(--accent); }
     for (i = 0; i < N; i++) {
       j = pr[i];
       if (j > i && (inDay(i) || inDay(j))) { pr[i] = -1; pr[j] = -1; }
-      if (l0[i] >= 0 && tick - t0[i] >= LIFE) cut(i, l0[i]);
-      if (l1[i] >= 0 && tick - t1[i] >= LIFE) cut(i, l1[i]);
+      if ((l0[i] >= 0 && tick - t0[i] >= LIFE) || (l1[i] >= 0 && tick - t1[i] >= LIFE)) dissolve(i);
     }
+    measure();
     // pairs
     for (c = 0; c < nc; c++) {
       i = ci[c]; j = cj[c];
       if (cd[c] < RP2 && (kind[i] ^ 1) === kind[j] && pr[i] < 0 && pr[j] < 0 && !linked(i, j) &&
-          links(i) + links(j) > 0 && !inDay(i) && !inDay(j)) { pr[i] = j; pr[j] = i; }
+          (slen[i] >= MINT || slen[j] >= MINT) && !inDay(i) && !inDay(j)) { pr[i] = j; pr[j] = i; }
     }
     // links
     for (c = 0; c < nc; c++) {
@@ -345,7 +379,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
       if (links(i) === 2 || links(j) === 2 || linked(i, j)) continue;
       var p = pr[i], q = pr[j];
       var byCopy = p >= 0 && q >= 0 && p !== j && linked(p, q);
-      if (!byCopy && cd[c] >= RS2) continue;
+      if (!byCopy && (cd[c] >= RS2 || p >= 0 || q >= 0)) continue;
       if (sameStrand(i, j)) continue;
       half(i, j, tick); half(j, i, tick);
       if (byCopy) copied++; else chance++;
