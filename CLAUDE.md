@@ -22,9 +22,9 @@
 
 ## 次にやること（2026-12-13 の終わり時点）
 
-- Super Tsudoi の見え方をユーザーに聞く（未観察）。太陽と月のどちらを優先するかが未決。月を増やすなら POW=3。
-- Nori を本体の大きさで長く回したとき、一色に潰れないかは未確認。
-- まだ作っていない案: 興奮する面（格子が静止・興奮・疲労を巡る）、Kareno に土地ごとの肥沃さを入れる、Kareno と Nori を重ねる（糧の場の上で法則を運ぶ素子）。
+- 次の宇宙の案は急いで作らず、**もっと考えておく**（ユーザーの指示、2026-12-13）。次回は案を持ち寄るところから。
+- いまある案: 興奮する面（格子が静止・興奮・疲労を巡る）、Kareno に土地ごとの肥沃さを入れる、Kareno と Nori を重ねる（糧の場の上で法則を運ぶ素子）。
+- Super Tsudoi は今の設定で好評。太陽と月の優先を変える必要は今のところない。
 - ユーザーの評価: 「これは良いプロジェクトになりました」。翌日に続ける予定。
 
 ## 宇宙の記録
@@ -34,8 +34,8 @@
 | 01 | Rokkan / 六環（ろっかん） | `worlds/01-rokkan.html` | https://claude.ai/artifact/RZ1Rown6PWuvP9hvfRg3ek （slug `c6d3645f-ef1c-453b-b87c-1555e421e56d`） | 動いた。面白いが**すぐに定常状態になった**（ユーザー、2026-12-12） |
 | 02 | Kareno / 枯れ野（かれの） | `worlds/02-kareno.html` | https://claude.ai/artifact/7xHL3juLqAxgBsVFPN7qQC （slug `384ecd52-c737-4e61-854b-6378efd9fe81`） | 動いた。**波が定期的に走る**（ユーザー、2026-12-13）。試作の予想どおり、リズムが繰り返す |
 | 03 | Tsudoi / 集い（つどい） | `worlds/03-tsudoi.html` | https://claude.ai/artifact/KeX4M3jUfjn8pZmMCFfAH3 （slug `97018a00-d81e-4b97-bc04-60c0f4a2d596`） | 「かわいいです。いい作品です」（ユーザー、2026-12-13） |
-| 04 | Nori / 法（のり） | `worlds/04-nori.html` | https://claude.ai/artifact/MZodXuTE272gXk8DfTGK7i （slug `a68b4f7e-617e-4096-b241-3bd9bbf64f45`） | 動いた。「The laws now alive がかっこいい。どんどん変化するのでずっとみれます」（ユーザー、2026-12-13）。**初めて「定常・周期」と言われなかった宇宙** |
-| 05 | Super Tsudoi | `worlds/05-super-tsudoi.html` | https://claude.ai/artifact/2KSCSCN7aM57kkmMPUWYkF （slug `0aac0e08-2ea4-42c2-a068-e7a5d9b70020`） | 未観察 |
+| 04 | Nori / 法（のり） | `worlds/04-nori.html` | https://claude.ai/artifact/MZodXuTE272gXk8DfTGK7i （slug `a68b4f7e-617e-4096-b241-3bd9bbf64f45`） | 動いた。「The laws now alive がかっこいい。どんどん変化するのでずっとみれます」（ユーザー、2026-12-13）。**初めて「定常・周期」と言われなかった宇宙**。長く見ても**一色にはならない**（ユーザー、2026-12-13） |
+| 05 | Super Tsudoi | `worlds/05-super-tsudoi.html` | https://claude.ai/artifact/2KSCSCN7aM57kkmMPUWYkF （slug `0aac0e08-2ea4-42c2-a068-e7a5d9b70020`） | 「これが一番太陽系に近い。ゆったりとしていてきれい」（ユーザー、2026-12-13） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
