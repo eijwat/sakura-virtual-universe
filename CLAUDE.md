@@ -43,7 +43,7 @@
 | 07 | Musubi / 結び（むすび） | `worlds/07-musubi.html` | https://claude.ai/artifact/4LdEkp85YXcGBjfqcqKt1s （slug `1b08e12a-7a7e-4796-af86-9b425c0f7a0e`） | 動いた。「なかなか今までにないパターンです。最後は小さな紐で安定しました。もつれはないです。面白い世界です」（ユーザー、2026-12-13）。**試作の予想（長い一本がもつれる）とは逆に、小さなひもばかりで落ち着いた** |
 | 08 | Yadori / 宿り（やどり） | `worlds/08-yadori.html` | https://claude.ai/artifact/NF4GifxH916SRquHGnYDCz （slug `ac065729-0e1d-4673-9529-127d81b36d6f`） | 動いた。「yadoriは素敵です。定常になりません。独特の世界観に秩序が生まれた感じ」（ユーザー、2026-12-13） |
 | 09 | Tsuzuri / 綴り（つづり） | `worlds/09-tsuzuri.html` | https://claude.ai/artifact/P54q83XnnUGr4TcF7vHn1w （slug `b2ba62be-cddb-492f-9336-ad55823a031a`） | 初版: 「複製がおこらないです。長い配列はくねくね動きすぎ」（ユーザー、2026-12-13）→ v2 に改訂 → 「くねくねはまだ直ってないです」（ユーザー、2026-12-13）→ v3 に改訂。v3: 「ばっちりです。DNAの鎖が落ち着きました！」「複製もきれいに見えています」（ユーザー、2026-12-13）。**v3 で確定** |
-| 10 | Kizuna / 絆（きずな） | `worlds/10-kizuna.html` | https://claude.ai/artifact/EZfEioHfyY44axL8z3KCT5 （slug `6dd62ad6-bbcd-4509-b462-db51a9fa5044`） | v1 未観察 |
+| 10 | Kizuna / 絆（きずな） | `worlds/10-kizuna.html` | https://claude.ai/artifact/EZfEioHfyY44axL8z3KCT5 （slug `6dd62ad6-bbcd-4509-b462-db51a9fa5044`） | v1: 動いた。「たしかに大きな塊ができますね。これはこれで面白いです」（ユーザー、2026-12-14） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
