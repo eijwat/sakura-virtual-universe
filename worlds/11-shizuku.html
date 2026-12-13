@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shizuku</title>
+<meta name="claude:search" content="Shizuku is a two-dimensional toy universe of chemistry, rich in hydrogen. A thousand atoms, three quarters of them hydrogen and the rest carbon, nitrogen, oxygen and phosphorus, drift, join by covalent bonds according to their valence, trade partners when a stronger bond is on offer, cling together by hydrogen bonds, and are broken apart by a travelling band of light. Small molecules such as water, methane, ammonia and phosphine appear and vanish. Artificial chemistry, molecules, simulation to watch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#sky.dragging { cursor: grabbing; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: atoms of five elements joining into molecules and breaking apart"></canvas></div>
+
+<header class="plate">
+  <h1>Shizuku<small>cosmo 11 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>molecules</dt><dd id="oStr">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A plane 100 wide with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Atoms.</b> There are 1,000: 760 hydrogen, 110 oxygen, 60 carbon, 50 nitrogen, 20 phosphorus. They drift and bump, and the total of their motion never changes. Each has a fixed number of hands: H one, O two, N three, C four, P five.</span></li>
+      <li><span><b>Covalent bond.</b> Two atoms that touch, each with a free hand, join hands. Two joined atoms that both still have a free hand join again, into a double or triple bond, where real chemistry allows one.</span></li>
+      <li><span><b>Exchange.</b> An atom with a free hand that strikes a full atom hard takes hold of it, if their bond would be stronger than the weakest bond the full atom holds. That weakest bond lets go. The strengths are those measured in real chemistry.</span></li>
+      <li><span><b>Hydrogen bond.</b> A hydrogen held by an oxygen or a nitrogen is gently pulled toward other oxygens and nitrogens nearby.</span></li>
+      <li><span><b>Light.</b> A band of light travels across the plane. Inside it no hands join, and two atoms that strike each other hard each let go of their weakest bond.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Molecules now</h2>
+    <ul class="legend" aria-label="Colours of the five elements">
+      <li><i id="lg0"></i>H</li><li><i id="lg1"></i>C</li><li><i id="lg2"></i>N</li><li><i id="lg3"></i>O</li><li><i id="lg4"></i>P</li>
+    </ul>
+    <ol class="fams" id="fams"></ol>
+    <p>The most common molecules, by formula. A lone atom counts as a molecule of one.</p>
+  </section>
+
+  <section>
+    <h2>Bonds made and broken</h2>
+    <dl class="tally">
+      <dt>Hands joined</dt><dd id="oJoin">0</dd>
+      <dt>Exchanges</dt><dd id="oSwap">0</dd>
+      <dt>Bonds broken by light</dt><dd id="oPhoto">0</dd>
+      <dt>Hydrogen bonds now</dt><dd id="oHb">0</dd>
+      <dt>Largest molecule, atoms</dt><dd id="oBig">0</dd>
+    </dl>
+    <p>Randomness is used only at birth, to scatter the atoms. No molecule exists at birth. The laws are those of Kizuna, cosmo 10. Only the share of hydrogen differs: here there is enough to fill every hand of the heavier atoms. Solid lines are covalent bonds, doubled or tripled where the bond is. Dotted lines are hydrogen bonds. Drag the view to slide the universe.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="2">×2</button>
+    <button type="button" data-speed="4">×4</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var W = 100;        // side of the torus
+  var N = 1000;       // atoms
+  var COUNT = [760, 60, 50, 110, 20];    // H C N O P
+  var ORDER = [0, 1, 3, 2, 4];           // atoms are numbered H, then C, then O, then N, then P
+  var VAL = [1, 4, 3, 2, 5];             // hands of H C N O P
+  var SYM = 'HCNOP';
+  var KR = 0.2;       // push between unbonded atoms closer than 1
+  var KL = 0.3;       // spring of a covalent bond
+  var L0 = 0.8;       // its rest length
+  var VT = 0.1;       // speed of an atom (root mean square), held constant
+  var DAMP = 0.1;     // share of their difference in velocity that bonded atoms give up each tick
+  var KH = 0.03;      // strength of the hydrogen bond (acts between distance 1 and 2)
+  var RS = 0.7;       // "strikes hard", for an exchange
+  var RX = 0.6;       // "strikes hard", in the light
+  var PERIOD = 2000;  // ticks for the light to travel once around
+  var DAY = 0.25;     // width of the light, as a share of the plane
+  var G = 50;         // grid cells per side, for finding neighbours
+  var BASE = 4;       // ticks per frame at ×1
+  var MAXB = 5;       // most partners an atom can have
+  var CS = W / G, HW = W / 2, RS2 = RS * RS, RX2 = RX * RX, DAYW = DAY * W;
+
+  // bond strengths (energy to break, in units of 100 kJ/mol): first, second, third bond of each pair
+  var E = [];
+  (function () {
+    for (var i = 0; i < 25; i++) E.push([]);
+    function se(a, b, v) { E[a * 5 + b] = v; E[b * 5 + a] = v; }
+    var H = 0, C = 1, Ni = 2, O = 3, P = 4;
+    se(H, H, [4.36]); se(C, H, [4.39]); se(Ni, H, [4.50]); se(O, H, [4.97]); se(P, H, [3.51]);
+    se(C, C, [3.48, 2.66, 2.25]); se(C, Ni, [3.05, 3.10, 2.76]); se(C, O, [3.58, 4.41]); se(C, P, [2.64]);
+    se(Ni, Ni, [1.63, 2.55, 5.27]); se(Ni, O, [2.01, 4.06]); se(Ni, P, [2.90]);
+    se(O, O, [1.46, 3.52]); se(O, P, [3.35, 2.09]); se(P, P, [2.01]);
+  })();
+
+  // ───────── state ─────────
+  var x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N);
+  var fx = new Float64Array(N), fy = new Float64Array(N);
+  var kind = new Uint8Array(N), don = new Uint8Array(N);
+  var bp = new Int32Array(N * MAXB), bo = new Uint8Array(N * MAXB), bn = new Uint8Array(N), used = new Uint8Array(N);
+  var head = new Int32Array(G * G), nxt = new Int32Array(N);
+  var ci = [], cj = [], cd = [], nc = 0;
+  var hi = [], hj = [], nh = 0;          // hydrogen bonds acting this tick
+  var tick = 0, seed = '', sun = 0, joined = 0, swapped = 0, broken = 0;
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i, k = 0, left = COUNT[ORDER[0]];
+    for (i = 0; i < N; i++) x[i] = rnd() * W;
+    for (i = 0; i < N; i++) y[i] = rnd() * W;
+    for (i = 0; i < N; i++) vx[i] = rnd() * 2 - 1;
+    for (i = 0; i < N; i++) vy[i] = rnd() * 2 - 1;
+    for (i = 0; i < N; i++) {
+      while (left === 0) { k++; left = COUNT[ORDER[k]]; }
+      kind[i] = ORDER[k]; left--;
+      bn[i] = 0; used[i] = 0;
+    }
+    tick = 0; sun = 0; joined = 0; swapped = 0; broken = 0; nh = 0;
+  }
+
+  // ───────── bonds ─────────
+  function order(i, j) {
+    for (var b = i * MAXB, e = b + bn[i]; b < e; b++) if (bp[b] === j) return bo[b];
+    return 0;
+  }
+  function free(i) { return VAL[kind[i]] - used[i]; }
+  function raiseHalf(u, v) {
+    for (var b = u * MAXB, e = b + bn[u]; b < e; b++) if (bp[b] === v) { bo[b]++; used[u]++; return; }
+    bp[e] = v; bo[e] = 1; bn[u]++; used[u]++;
+  }
+  function lowerHalf(u, v) {
+    for (var b = u * MAXB, e = b + bn[u]; b < e; b++) if (bp[b] === v) {
+      used[u]--;
+      if (--bo[b] === 0) { for (; b < e - 1; b++) { bp[b] = bp[b + 1]; bo[b] = bo[b + 1]; } bn[u]--; }
+      return;
+    }
+  }
+  function raise(i, j) { raiseHalf(i, j); raiseHalf(j, i); }
+  function lower(i, j) { lowerHalf(i, j); lowerHalf(j, i); }
+  // the weakest bond an atom holds: its partner in wj, its strength returned (or -1)
+  var wj = -1;
+  function weakest(i) {
+    var best = -1; wj = -1;
+    for (var b = i * MAXB, e = b + bn[i]; b < e; b++) {
+      var s = E[kind[i] * 5 + kind[bp[b]]][bo[b] - 1];
+      if (wj < 0 || s < best) { best = s; wj = bp[b]; }
+    }
+    return best;
+  }
+  function isNO(i) { return kind[i] === 2 || kind[i] === 3; }
+  function inDay(i) { var d = x[i] - sun; if (d < 0) d += W; return d < DAYW; }
+
+  // ───────── one tick ─────────
+  function step() {
+    var i, j, b, e, c, cx, cy, ox, oy, dx, dy, d2, d, f;
+    head.fill(-1);
+    for (i = 0; i < N; i++) {
+      c = (Math.floor(y[i] / CS) % G) * G + Math.floor(x[i] / CS) % G;
+      nxt[i] = head[c]; head[c] = i;
+      don[i] = (kind[i] === 0 && bn[i] === 1 && isNO(bp[i * MAXB])) ? 1 : 0;
+    }
+    fx.fill(0); fy.fill(0); nc = 0; nh = 0;
+    // pushes and hydrogen bonds between unbonded atoms, and the list of touching pairs
+    for (cy = 0; cy < G; cy++) for (cx = 0; cx < G; cx++) {
+      for (i = head[cy * G + cx]; i >= 0; i = nxt[i]) {
+        for (oy = -1; oy <= 1; oy++) for (ox = -1; ox <= 1; ox++) {
+          var yy = cy + oy, xx = cx + ox;
+          if (yy < 0) yy += G; else if (yy >= G) yy -= G;
+          if (xx < 0) xx += G; else if (xx >= G) xx -= G;
+          for (j = head[yy * G + xx]; j >= 0; j = nxt[j]) {
+            if (j <= i) continue;
+            dx = x[j] - x[i]; dy = y[j] - y[i];
+            if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
+            if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
+            d2 = dx * dx + dy * dy;
+            if (d2 >= 4 || d2 <= 0 || order(i, j) !== 0) continue;
+            if (d2 < 1) {
+              ci[nc] = i; cj[nc] = j; cd[nc] = d2; nc++;
+              d = Math.sqrt(d2); f = KR * (1 - d) / d;
+              fx[i] -= f * dx; fy[i] -= f * dy; fx[j] += f * dx; fy[j] += f * dy;
+            } else if ((don[i] && isNO(j)) || (don[j] && isNO(i))) {
+              d = Math.sqrt(d2); f = KH * 4 * (d - 1) * (2 - d) / d;
+              fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy;
+              hi[nh] = i; hj[nh] = j; nh++;
+            }
+          }
+        }
+      }
+    }
+    // covalent springs
+    for (i = 0; i < N; i++) for (b = i * MAXB, e = b + bn[i]; b < e; b++) {
+      j = bp[b];
+      if (j <= i) continue;
+      dx = x[j] - x[i]; dy = y[j] - y[i];
+      if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
+      if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
+      d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 0) { f = KL * (d - L0) / d; fx[i] += f * dx; fy[i] += f * dy; fx[j] -= f * dx; fy[j] -= f * dy; }
+    }
+    for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; }
+    // bonded atoms move together
+    for (i = 0; i < N; i++) for (b = i * MAXB, e = b + bn[i]; b < e; b++) {
+      j = bp[b];
+      if (j <= i) continue;
+      var ax = DAMP * (vx[j] - vx[i]), ay = DAMP * (vy[j] - vy[i]);
+      vx[i] += ax; vy[i] += ay; vx[j] -= ax; vy[j] -= ay;
+    }
+    // no drift of the whole, and the total held constant
+    var s = 0, mx = 0, my = 0;
+    for (i = 0; i < N; i++) { mx += vx[i]; my += vy[i]; }
+    mx /= N; my /= N;
+    for (i = 0; i < N; i++) { vx[i] -= mx; vy[i] -= my; s += vx[i] * vx[i] + vy[i] * vy[i]; }
+    var sc = VT * Math.sqrt(N / s);
+    for (i = 0; i < N; i++) {
+      vx[i] *= sc; vy[i] *= sc;
+      var X = x[i] + vx[i], Y = y[i] + vy[i];
+      if (X >= W) X -= W; else if (X < 0) X += W;
+      if (Y >= W) Y -= W; else if (Y < 0) Y += W;
+      if (X >= W) X = 0;
+      if (Y >= W) Y = 0;
+      x[i] = X; y[i] = Y;
+    }
+    tick++;
+    sun = (tick * W / PERIOD) % W;
+    // touching pairs: light, joining, exchange
+    for (c = 0; c < nc; c++) {
+      i = ci[c]; j = cj[c];
+      if (order(i, j) !== 0) continue;
+      if (inDay(i) || inDay(j)) {
+        if (cd[c] < RX2) {
+          weakest(i); if (wj >= 0) { lower(i, wj); broken++; }
+          weakest(j); if (wj >= 0) { lower(j, wj); broken++; }
+        }
+        continue;
+      }
+      var fi = free(i), fj = free(j);
+      if (fi > 0 && fj > 0) { raise(i, j); joined++; }
+      else if (cd[c] < RS2 && (fi > 0 || fj > 0)) {
+        var A = fi > 0 ? i : j, B = fi > 0 ? j : i;
+        var w = weakest(B);
+        if (wj >= 0 && w < E[kind[A] * 5 + kind[B]][0]) { lower(B, wj); raise(A, B); swapped++; }
+      }
+    }
+    // double and triple bonds
+    for (i = 0; i < N; i++) {
+      if (inDay(i)) continue;
+      for (b = i * MAXB; b < i * MAXB + bn[i]; b++) {
+        j = bp[b];
+        if (j <= i || inDay(j)) continue;
+        var most = E[kind[i] * 5 + kind[j]].length;
+        while (free(i) > 0 && free(j) > 0 && bo[b] < most) raise(i, j);
+      }
+    }
+  }
+
+  // ───────── reading the molecules (for the instruments, not a law) ─────────
+  var seen = new Uint8Array(N), stack = new Int32Array(N);
+  var census = { molecules: 0, big: 0, top: [] };
+  function read() {
+    var i, b, e, fam = {}, molecules = 0, big = 0, cnt = [0, 0, 0, 0, 0];
+    seen.fill(0);
+    for (i = 0; i < N; i++) {
+      if (seen[i]) continue;
+      var n = 0, q = 0;
+      stack[n++] = i; seen[i] = 1;
+      cnt[0] = cnt[1] = cnt[2] = cnt[3] = cnt[4] = 0;
+      while (q < n) {
+        var a = stack[q++];
+        cnt[kind[a]]++;
+        for (b = a * MAXB, e = b + bn[a]; b < e; b++) if (!seen[bp[b]]) { seen[bp[b]] = 1; stack[n++] = bp[b]; }
+      }
+      molecules++; if (n > big) big = n;
+      var key = '';
+      for (var k = 0; k < 5; k++) { var z = [1, 0, 2, 3, 4][k]; if (cnt[z]) key += SYM[z] + (cnt[z] > 1 ? cnt[z] : ''); }
+      fam[key] = (fam[key] || 0) + 1;
+    }
+    var keys = Object.keys(fam);
+    keys.sort(function (u, v) { return fam[v] - fam[u] || (u < v ? -1 : u > v ? 1 : 0); });
+    census.molecules = molecules; census.big = big; census.top = [];
+    for (i = 0; i < keys.length && i < 10; i++) census.top.push([keys[i], fam[keys[i]]]);
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f';
+  var HEX = ['#e8ecf5', '#8d94a8', '#6f9dff', '#ff6b6b', '#ffa94d'];   // H C N O P
+  var RAD = [0.22, 0.38, 0.36, 0.34, 0.42];
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512, panX = 0, panY = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6)));
+    var p = Math.min(tilePx, 1280);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  // a line from i to j, shifted sideways by off (in world units), drawn on both sides of an edge
+  function seg(i, j, s, off) {
+    var dx = x[j] - x[i], dy = y[j] - y[i], wrapped = false;
+    if (dx > HW) { dx -= W; wrapped = true; } else if (dx < -HW) { dx += W; wrapped = true; }
+    if (dy > HW) { dy -= W; wrapped = true; } else if (dy < -HW) { dy += W; wrapped = true; }
+    var px = 0, py = 0;
+    if (off !== 0) { var d = Math.sqrt(dx * dx + dy * dy); if (d > 0) { px = -dy / d * off; py = dx / d * off; } }
+    bctx.moveTo((x[i] + px) * s, (y[i] + py) * s); bctx.lineTo((x[i] + dx + px) * s, (y[i] + dy + py) * s);
+    if (wrapped) { bctx.moveTo((x[j] + px) * s, (y[j] + py) * s); bctx.lineTo((x[j] - dx + px) * s, (y[j] - dy + py) * s); }
+  }
+  function draw() {
+    var B = buf.width, s = B / W, i, b, e, k, h;
+    bctx.globalAlpha = 1;
+    bctx.setLineDash([]);
+    bctx.fillStyle = VOID_HEX; bctx.fillRect(0, 0, B, B);
+    // the light
+    bctx.fillStyle = 'rgba(242, 198, 109, .10)';
+    bctx.fillRect(sun * s, 0, DAYW * s, B);
+    if (sun + DAYW > W) bctx.fillRect((sun - W) * s, 0, DAYW * s, B);
+    // hydrogen bonds
+    bctx.lineCap = 'butt';
+    bctx.strokeStyle = 'rgba(127, 227, 196, .75)'; bctx.lineWidth = Math.max(1, s * 0.09);
+    bctx.setLineDash([Math.max(1, s * 0.14), Math.max(1, s * 0.16)]);
+    bctx.beginPath();
+    for (h = 0; h < nh; h++) {
+      var dx = x[hj[h]] - x[hi[h]], dy = y[hj[h]] - y[hi[h]];
+      if (dx > HW) dx -= W; else if (dx < -HW) dx += W;
+      if (dy > HW) dy -= W; else if (dy < -HW) dy += W;
+      if (dx * dx + dy * dy < 2.89 && order(hi[h], hj[h]) === 0) seg(hi[h], hj[h], s, 0);
+    }
+    bctx.stroke();
+    bctx.setLineDash([]);
+    // covalent bonds: one, two or three lines
+    bctx.lineCap = 'round';
+    bctx.strokeStyle = 'rgba(235, 232, 223, .8)'; bctx.lineWidth = Math.max(1, s * 0.11);
+    bctx.beginPath();
+    for (i = 0; i < N; i++) for (b = i * MAXB, e = b + bn[i]; b < e; b++) {
+      var j = bp[b];
+      if (j <= i) continue;
+      if (bo[b] === 1) seg(i, j, s, 0);
+      else if (bo[b] === 2) { seg(i, j, s, 0.1); seg(i, j, s, -0.1); }
+      else { seg(i, j, s, 0); seg(i, j, s, 0.17); seg(i, j, s, -0.17); }
+    }
+    bctx.stroke();
+    // atoms
+    for (k = 0; k < 5; k++) {
+      var rad = RAD[k] * s;
+      bctx.fillStyle = HEX[k];
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        if (kind[i] !== k) continue;
+        var px = x[i] * s, py = y[i] * s;
+        bctx.moveTo(px + rad, py); bctx.arc(px, py, rad, 0, 6.283185307179586);
+        var ex = px < rad ? B : (px > B - rad ? -B : 0), ey = py < rad ? B : (py > B - rad ? -B : 0);
+        if (ex) { bctx.moveTo(px + ex + rad, py); bctx.arc(px + ex, py, rad, 0, 6.283185307179586); }
+        if (ey) { bctx.moveTo(px + rad, py + ey); bctx.arc(px, py + ey, rad, 0, 6.283185307179586); }
+        if (ex && ey) { bctx.moveTo(px + ex + rad, py + ey); bctx.arc(px + ex, py + ey, rad, 0, 6.283185307179586); }
+      }
+      bctx.fill();
+    }
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2 + panX), oy = Math.round((sky.height - T) / 2 + panY);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oStr = document.getElementById('oStr'), oSeed = document.getElementById('oSeed');
+  var oJoin = document.getElementById('oJoin'), oSwap = document.getElementById('oSwap'), oPhoto = document.getElementById('oPhoto');
+  var oHb = document.getElementById('oHb'), oBig = document.getElementById('oBig');
+  var seedIn = document.getElementById('seedIn'), famsEl = document.getElementById('fams');
+  for (var lg = 0; lg < 5; lg++) document.getElementById('lg' + lg).style.background = HEX[lg];
+  function updateUI() {
+    read();
+    oTick.textContent = tick.toLocaleString('en-US');
+    oStr.textContent = String(census.molecules);
+    oJoin.textContent = joined.toLocaleString('en-US');
+    oSwap.textContent = swapped.toLocaleString('en-US');
+    oPhoto.textContent = broken.toLocaleString('en-US');
+    oHb.textContent = String(nh);
+    oBig.textContent = String(census.big);
+    while (famsEl.firstChild) famsEl.removeChild(famsEl.firstChild);
+    for (var r = 0; r < census.top.length; r++) {
+      var li = document.createElement('li'), sq = document.createElement('span'), n = document.createElement('span');
+      sq.className = 'seq'; n.className = 'n';
+      var parts = census.top[r][0].match(/[A-Z]\d*/g) || [];
+      for (var c = 0; c < parts.length; c++) {
+        sq.appendChild(document.createTextNode(parts[c][0]));
+        if (parts[c].length > 1) { var sub = document.createElement('sub'); sub.textContent = parts[c].slice(1); sq.appendChild(sub); }
+      }
+      n.textContent = '×' + census.top[r][1];
+      li.appendChild(sq); li.appendChild(n); famsEl.appendChild(li);
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      for (var s = 0; s < speed * BASE; s++) step();
+      draw();
+      if (++frame % 20 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // drag to slide the universe
+  var drag = null;
+  sky.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    sky.classList.add('dragging');
+    try { sky.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  sky.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var r = sky.width / Math.max(1, sky.clientWidth);
+    panX = drag.px + (e.clientX - drag.x) * r;
+    panY = drag.py + (e.clientY - drag.y) * r;
+    if (!running) draw();
+  });
+  function endDrag() { drag = null; sky.classList.remove('dragging'); }
+  sky.addEventListener('pointerup', endDrag);
+  sky.addEventListener('pointercancel', endDrag);
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
