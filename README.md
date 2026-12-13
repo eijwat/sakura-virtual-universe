@@ -13,5 +13,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 05 | [Super Tsudoi](worlds/05-super-tsudoi.html) | The laws of Tsudoi, begun from a cloud packed at its centre. One great sun forms, with planets and moons around it. |
 | 06 | [Oboro](worlds/06-oboro.html) | Six quanta spread over space as waves. When two meet, each is found at one place as a particle, and spreads again. |
 | 07 | [Musubi](worlds/07-musubi.html) | The only elements are closed strings. They vibrate, and wherever they cross they join into longer strings or split into shorter ones. |
+| 08 | [Yadori](worlds/08-yadori.html) | Quantum waves lodge around heavy cores as glowing clouds. Cores that share a cloud bind into molecules, and the groups form and break. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
