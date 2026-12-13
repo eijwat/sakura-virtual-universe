@@ -9,5 +9,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 01 | [Rokkan](worlds/01-rokkan.html) | Particles of six kinds chase and flee each other, and change kind when crowded. |
 | 02 | [Kareno](worlds/02-kareno.html) | Food grows on a plane. Grazers eat it, multiply, starve, and sweep the land in waves. |
 | 03 | [Tsudoi](worlds/03-tsudoi.html) | A turning cloud of grains pulls itself together into stars, planets and sometimes moons. |
+| 04 | [Nori](worlds/04-nori.html) | Every element carries its own law, feeds on what it is drawn to, and hands a slightly altered law to its children. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
