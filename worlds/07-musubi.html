@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Musubi</title>
+<meta name="claude:search" content="Musubi is a two-dimensional toy universe whose only elements are closed strings. Spinning rings of points vibrate under tension with no friction, and wherever two pieces of string cross they swap partners, so strings join into longer ones and split into shorter ones while waves run along them. Thin coloured loops move on a dark sky, coloured by their length. String theory toy model, vibrating strings, reconnection, simulation to watch.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #07080f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#sky.dragging { cursor: grabbing; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.strings { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.string { display: grid; grid-template-columns: 1fr 3.4em; gap: 8px; align-items: center; font-size: 12.5px; }
+.string .bar { height: 6px; background: rgba(235, 232, 223, .07); border-radius: 3px; overflow: hidden; }
+.string .bar i { display: block; height: 100%; border-radius: 3px; }
+.string .n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.string[hidden] { display: none; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: closed strings that vibrate, join and split"></canvas></div>
+
+<header class="plate">
+  <h1>Musubi<small>cosmo 07</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>strings</dt><dd id="oN">0</dd></div>
+    <div><dt>reconnections</dt><dd id="oRec">0</dd></div>
+    <div><dt>energy</dt><dd id="oE">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A 200×200 plane with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Strings.</b> The only elements are closed strings. A string is a ring of points, each tied to its two neighbours. There are 1400 points in all, and that never changes.</span></li>
+      <li><span><b>Tension.</b> Every point is pulled toward its two neighbours. There is no friction, so a string once shaken vibrates forever.</span></li>
+      <li><span><b>Reconnection.</b> Where two pieces of string cross, they swap partners. A string that crosses itself splits in two. Two strings that cross join into one. The tension released becomes motion, so energy is never made or lost.</span></li>
+      <li><span><b>Shortest string.</b> No string may be shorter than 40 points. A crossing that would make one passes through instead.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Strings now</h2>
+    <div class="strings" id="strings"></div>
+    <p>The longest strings and their number of points. Colour shows length, from gold for the shortest to blue for the longest. A spark marks a reconnection.</p>
+  </section>
+
+  <section>
+    <h2>No chance</h2>
+    <p>Randomness is used only at birth, to place ten spinning rings and set them drifting. Everything after follows from the laws above, so the same seed gives the same history on any machine. Drag the view to slide the universe.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="2">×2</button>
+    <button type="button" data-speed="4">×4</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var W = 200;        // side of the torus
+  var SIZES = [240, 200, 180, 160, 140, 120, 120, 100, 80, 60]; // points in each ring at birth
+  var TEN = 0.1;      // tension
+  var MINL = 40;      // shortest string
+  var DRIFT = 0.1;    // largest drift speed at birth
+  var KICK = 0.01;    // largest random kick to each point at birth
+  var CS = 4;         // cell size of the search grid
+  var BASE = 2;       // ticks per frame at ×1
+  var N = 0;
+  for (var q0 = 0; q0 < SIZES.length; q0++) N += SIZES[q0];
+  var H = W / 2, C = W / CS;
+
+  // ───────── state ─────────
+  var x = new Float64Array(N), y = new Float64Array(N), vx = new Float64Array(N), vy = new Float64Array(N);
+  var fx = new Float64Array(N), fy = new Float64Array(N);
+  var nx = new Int32Array(N), pv = new Int32Array(N);
+  var cells = [];
+  for (var c0 = 0; c0 < C * C; c0++) cells.push([]);
+  var tick = 0, recs = 0, seed = '';
+  var sparks = [];
+
+  function wrap(d) { return d > H ? d - W : (d < -H ? d + W : d); }
+  function mod(v) { return v < 0 ? v + W : (v >= W ? v - W : v); }
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), base = 0;
+    for (var r0 = 0; r0 < SIZES.length; r0++) {
+      var n = SIZES[r0];
+      var ox = rnd() * W, oy = rnd() * W;
+      var spin = rnd() < 0.5 ? 1 : -1;
+      var dvx = (rnd() * 2 - 1) * DRIFT, dvy = (rnd() * 2 - 1) * DRIFT;
+      // a ring drawn by repeating one small exact rotation, so no sine or cosine is needed
+      var t = Math.PI / n; t = t * (1 + t * t / 3);
+      var c = (1 - t * t) / (1 + t * t), sn = 2 * t / (1 + t * t);
+      var r = n / (2 * Math.PI), px = r, py = 0;
+      var ex = px * c - py * sn - px, ey = px * sn + py * c - py;
+      var w = spin * Math.sqrt(TEN) * Math.sqrt(ex * ex + ey * ey) / r; // the spin at which tension holds the ring's size
+      for (var i = 0; i < n; i++) {
+        var k = base + i;
+        x[k] = mod(mod(ox + px)); y[k] = mod(mod(oy + py));
+        vx[k] = -py * w + dvx + (rnd() * 2 - 1) * KICK;
+        vy[k] = px * w + dvy + (rnd() * 2 - 1) * KICK;
+        nx[k] = base + (i + 1) % n; pv[k] = base + (i + n - 1) % n;
+        var qx = px * c - py * sn; py = px * sn + py * c; px = qx;
+      }
+      base += n;
+    }
+    tick = 0; recs = 0; sparks.length = 0;
+  }
+
+  // ───────── one tick ─────────
+  function kick() {
+    var i, p, q;
+    for (i = 0; i < N; i++) {
+      p = pv[i]; q = nx[i];
+      fx[i] = 0.5 * TEN * (wrap(x[p] - x[i]) + wrap(x[q] - x[i]));
+      fy[i] = 0.5 * TEN * (wrap(y[p] - y[i]) + wrap(y[q] - y[i]));
+    }
+    for (i = 0; i < N; i++) { vx[i] += fx[i]; vy[i] += fy[i]; }
+  }
+  function tryReconnect(i, j) {
+    var a = i, a2 = nx[i], b = j, b2 = nx[j];
+    if (a2 === b || b2 === a || a === b) return;
+    // everything measured from point a
+    var ax2 = wrap(x[a2] - x[a]), ay2 = wrap(y[a2] - y[a]);
+    var bx = wrap(x[b] - x[a]), by = wrap(y[b] - y[a]);
+    var bx2 = bx + wrap(x[b2] - x[b]), by2 = by + wrap(y[b2] - y[b]);
+    var d1 = ax2 * by - ay2 * bx, d2 = ax2 * by2 - ay2 * bx2;
+    if (!((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))) return;
+    var ex = bx2 - bx, ey = by2 - by;
+    var d3 = ex * (0 - by) - ey * (0 - bx), d4 = ex * (ay2 - by) - ey * (ax2 - bx);
+    if (!((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return;
+    // would either new string be too short?
+    var k = 1, w = a2, found = -1;
+    for (;;) {
+      if (w === b) found = k;
+      w = nx[w];
+      if (w === a2) break;
+      k++;
+    }
+    if (found >= 0 && (found < MINL || k - found < MINL)) return;
+    // the tension released becomes motion of the four points
+    var uold = ax2 * ax2 + ay2 * ay2 + ex * ex + ey * ey;
+    var unew = bx2 * bx2 + by2 * by2 + (ax2 - bx) * (ax2 - bx) + (ay2 - by) * (ay2 - by);
+    var dU = 0.5 * TEN * (uold - unew);
+    var cx = (vx[a] + vx[a2] + vx[b] + vx[b2]) / 4, cy = (vy[a] + vy[a2] + vy[b] + vy[b2]) / 4;
+    var kr = 0.5 * ((vx[a] - cx) * (vx[a] - cx) + (vy[a] - cy) * (vy[a] - cy) + (vx[a2] - cx) * (vx[a2] - cx) + (vy[a2] - cy) * (vy[a2] - cy) +
+                    (vx[b] - cx) * (vx[b] - cx) + (vy[b] - cy) * (vy[b] - cy) + (vx[b2] - cx) * (vx[b2] - cx) + (vy[b2] - cy) * (vy[b2] - cy));
+    if (kr <= 0 || kr + dU < 0) return;
+    var s = Math.sqrt((kr + dU) / kr);
+    vx[a] = cx + s * (vx[a] - cx); vy[a] = cy + s * (vy[a] - cy);
+    vx[a2] = cx + s * (vx[a2] - cx); vy[a2] = cy + s * (vy[a2] - cy);
+    vx[b] = cx + s * (vx[b] - cx); vy[b] = cy + s * (vy[b] - cy);
+    vx[b2] = cx + s * (vx[b2] - cx); vy[b2] = cy + s * (vy[b2] - cy);
+    nx[a] = b2; pv[b2] = a; nx[b] = a2; pv[a2] = b;
+    recs++;
+    if (sparks.length < 200) sparks.push({ x: mod(x[a] + bx * 0.5), y: mod(y[a] + by * 0.5), age: 0 });
+  }
+  function step() {
+    var i, j, cx, cy, u, v, L, lst;
+    kick();
+    for (i = 0; i < N; i++) { x[i] = mod(x[i] + vx[i]); y[i] = mod(y[i] + vy[i]); }
+    kick();
+    // find crossings: every piece of string goes into the grid cells it spans
+    for (i = 0; i < cells.length; i++) cells[i].length = 0;
+    for (i = 0; i < N; i++) {
+      j = nx[i];
+      var x0 = x[i], y0 = y[i], x1 = x0 + wrap(x[j] - x0), y1 = y0 + wrap(y[j] - y0);
+      var cxa = Math.floor((x0 < x1 ? x0 : x1) / CS), cxb = Math.floor((x0 < x1 ? x1 : x0) / CS);
+      var cya = Math.floor((y0 < y1 ? y0 : y1) / CS), cyb = Math.floor((y0 < y1 ? y1 : y0) / CS);
+      for (cy = cya; cy <= cyb; cy++) for (cx = cxa; cx <= cxb; cx++)
+        cells[((cy % C) + C) % C * C + ((cx % C) + C) % C].push(i);
+    }
+    for (i = 0; i < cells.length; i++) {
+      lst = cells[i]; L = lst.length;
+      for (u = 0; u < L; u++) for (v = u + 1; v < L; v++) tryReconnect(lst[u], lst[v]);
+    }
+    tick++;
+  }
+  function energy() {
+    var e = 0;
+    for (var i = 0; i < N; i++) {
+      var j = nx[i], dx = wrap(x[j] - x[i]), dy = wrap(y[j] - y[i]);
+      e += 0.5 * (vx[i] * vx[i] + vy[i] * vy[i]) + 0.5 * TEN * (dx * dx + dy * dy);
+    }
+    return e;
+  }
+
+  // ───────── the strings, found by walking the ties ─────────
+  var seen = new Uint8Array(N), loopStart = [], loopLen = [];
+  function findLoops() {
+    seen.fill(0); loopStart.length = 0; loopLen.length = 0;
+    for (var i = 0; i < N; i++) {
+      if (seen[i]) continue;
+      var c = 0, j = i;
+      while (!seen[j]) { seen[j] = 1; c++; j = nx[j]; }
+      loopStart.push(i); loopLen.push(c);
+    }
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID = css.getPropertyValue('--void').trim() || '#07080f';
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512, panX = 0, panY = 0;
+  var SPAN = Math.log(N / MINL);
+  function colorOf(len) {
+    var t = Math.log(len / MINL) / SPAN; if (t < 0) t = 0; else if (t > 1) t = 1;
+    return 'hsl(' + Math.round(42 + 178 * t) + ', 85%, ' + Math.round(70 - 6 * t) + '%)';
+  }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi * 0.6)));
+    var p = Math.min(tilePx, 1400);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw(true);
+  }
+  function draw(solid) {
+    var P = buf.width, s = P / W, l, i;
+    bctx.globalAlpha = solid ? 1 : 0.4;
+    bctx.fillStyle = VOID; bctx.fillRect(0, 0, P, P);
+    bctx.globalAlpha = 1;
+    bctx.lineWidth = Math.max(1.2, s * 0.32); bctx.lineJoin = 'round';
+    findLoops();
+    for (l = 0; l < loopStart.length; l++) {
+      // unroll the string from its first point, so pieces that cross the edge stay whole
+      var st = loopStart[l], n = loopLen[l];
+      var ux = x[st], uy = y[st], minX = ux, maxX = ux, minY = uy, maxY = uy, j = st, k;
+      for (i = 0; i < n; i++) {
+        k = nx[j]; ux += wrap(x[k] - x[j]); uy += wrap(y[k] - y[j]); j = k;
+        if (ux < minX) minX = ux; else if (ux > maxX) maxX = ux;
+        if (uy < minY) minY = uy; else if (uy > maxY) maxY = uy;
+      }
+      bctx.strokeStyle = colorOf(n);
+      for (var oy = -2; oy <= 2; oy++) {
+        if (maxY + oy * W < 0 || minY + oy * W > W) continue;
+        for (var ox = -2; ox <= 2; ox++) {
+          if (maxX + ox * W < 0 || minX + ox * W > W) continue;
+          ux = x[st] + ox * W; uy = y[st] + oy * W; j = st;
+          bctx.beginPath(); bctx.moveTo(ux * s, uy * s);
+          for (i = 0; i < n; i++) {
+            k = nx[j]; ux += wrap(x[k] - x[j]); uy += wrap(y[k] - y[j]); j = k;
+            bctx.lineTo(ux * s, uy * s);
+          }
+          bctx.stroke();
+        }
+      }
+    }
+    // sparks where strings reconnected
+    bctx.fillStyle = '#ffffff';
+    for (i = sparks.length - 1; i >= 0; i--) {
+      var sp = sparks[i], life = sp.age / 14;
+      if (life >= 1) { sparks.splice(i, 1); continue; }
+      bctx.globalAlpha = 1 - life;
+      bctx.beginPath(); bctx.arc(sp.x * s, sp.y * s, Math.max(1.5, s * (0.5 + life)), 0, 6.283185307179586); bctx.fill();
+    }
+    bctx.globalAlpha = 1;
+    var T = tilePx;
+    var px = Math.round((sky.width - T) / 2 + panX), py = Math.round((sky.height - T) / 2 + panY);
+    px = ((px % T) + T) % T - T; py = ((py % T) + T) % T - T;
+    for (var ty = py; ty < sky.height; ty += T)
+      for (var tx = px; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oN = document.getElementById('oN'), oRec = document.getElementById('oRec');
+  var oE = document.getElementById('oE'), oSeed = document.getElementById('oSeed'), seedIn = document.getElementById('seedIn');
+  var stringsEl = document.getElementById('strings'), rows = [], ROWS = 10;
+  function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function buildRows() {
+    for (var r = 0; r < ROWS; r++) {
+      var row = el('div', 'string'), bar = el('span', 'bar'), fill = el('i'), num = el('span', 'n');
+      bar.appendChild(fill); row.appendChild(bar); row.appendChild(num); stringsEl.appendChild(row);
+      rows.push({ row: row, fill: fill, num: num });
+    }
+  }
+  function updateUI() {
+    findLoops();
+    var lens = loopLen.slice().sort(function (a, b) { return b - a; });
+    oTick.textContent = tick.toLocaleString('en-US');
+    oN.textContent = lens.length;
+    oRec.textContent = recs.toLocaleString('en-US');
+    oE.textContent = energy().toFixed(1);
+    for (var r = 0; r < ROWS; r++) {
+      if (r >= lens.length) { rows[r].row.hidden = true; continue; }
+      rows[r].row.hidden = false;
+      rows[r].fill.style.width = (lens[r] / N * 100).toFixed(1) + '%';
+      rows[r].fill.style.background = colorOf(lens[r]);
+      rows[r].num.textContent = lens[r];
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      for (var s = 0; s < speed * BASE; s++) step();
+      for (var f = 0; f < sparks.length; f++) sparks[f].age++;
+      draw(false);
+      if (++frame % 8 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw(true);
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); draw(false); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // drag to slide the universe
+  var drag = null;
+  sky.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, px: panX, py: panY };
+    sky.classList.add('dragging');
+    try { sky.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  sky.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var r = sky.width / Math.max(1, sky.clientWidth);
+    panX = drag.px + (e.clientX - drag.x) * r;
+    panY = drag.py + (e.clientY - drag.y) * r;
+    if (!running) draw(true);
+  });
+  function endDrag() { drag = null; sky.classList.remove('dragging'); }
+  sky.addEventListener('pointerup', endDrag);
+  sky.addEventListener('pointercancel', endDrag);
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  buildRows();
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
