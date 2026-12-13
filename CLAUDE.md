@@ -17,7 +17,8 @@
 - リポジトリ: https://github.com/eijwat/sakura-virtual-universe （公開、ブランチ `main`）。GitHub Pages で公開する: https://eijwat.github.io/sakura-virtual-universe/
 - 作品はどんどん公開する（ユーザーの指示、2026-12-13）。宇宙を保存したら、ルートの `index.html`（一覧、英語）と `README.md` の表に一行足してコミットする。
 - コミットの作者はこのフォルダの git 設定で `eijwat <eijwat@users.noreply.github.com>`（メールアドレスを公開しないため。Claude の判断）。
-- この環境には GitHub の認証（gh、SSH 鍵、トークン）がない。2026-12-13 時点では push はユーザー側の操作が必要。
+- push はデプロイ鍵で行う。秘密鍵は `~/.ssh/universes_deploy`、リモートは SSH の URL、このフォルダの git 設定 `core.sshCommand` で鍵を指定済み。`git push origin main` でそのまま通る。`gh` はない。
+- push 後 1〜2 分で Pages に反映される。反映は `curl` で一覧ページと各宇宙が 200 を返すかで確かめる。
 
 ## 宇宙の記録
 
