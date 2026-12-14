@@ -45,7 +45,7 @@
 | 09 | Tsuzuri / 綴り（つづり） | `worlds/09-tsuzuri.html` | https://claude.ai/artifact/P54q83XnnUGr4TcF7vHn1w （slug `b2ba62be-cddb-492f-9336-ad55823a031a`） | 初版: 「複製がおこらないです。長い配列はくねくね動きすぎ」（ユーザー、2026-12-13）→ v2 に改訂 → 「くねくねはまだ直ってないです」（ユーザー、2026-12-13）→ v3 に改訂。v3: 「ばっちりです。DNAの鎖が落ち着きました！」「複製もきれいに見えています」（ユーザー、2026-12-13）。**v3 で確定** |
 | 10 | Kizuna / 絆（きずな） | `worlds/10-kizuna.html` | https://claude.ai/artifact/EZfEioHfyY44axL8z3KCT5 （slug `6dd62ad6-bbcd-4509-b462-db51a9fa5044`） | v1: 動いた。「たしかに大きな塊ができますね。これはこれで面白いです」（ユーザー、2026-12-14） |
 | 11 | Shizuku / 雫（しずく） | `worlds/11-shizuku.html` | https://claude.ai/artifact/VtnEnsty4feNe9QM8hUkH2 （slug `e9fab18a-7ee4-4253-b531-acdf7a051145`） | v1: 「雰囲気はかわりましたが、そんなに変わってないかな」（ユーザー、2026-12-14） |
-| 12 | Hirameki / 閃き（ひらめき） | `worlds/12-hirameki.html` | https://claude.ai/artifact/LsZuAsSqus1J3PTK4Eyb2E （slug `a0ed191a-ff7f-49cf-a5f5-c197b157b1ff`） | v1 未観察 |
+| 12 | Hirameki / 閃き（ひらめき） | `worlds/12-hirameki.html` | https://claude.ai/artifact/LsZuAsSqus1J3PTK4Eyb2E （slug `a0ed191a-ff7f-49cf-a5f5-c197b157b1ff`） | v1: 動いた。「ニューロンは面白いですね。脳の秘密の一端がみえます」（ユーザー、2026-12-14） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
