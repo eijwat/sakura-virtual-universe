@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omokage</title>
+<meta name="claude:search" content="Omokage is a two-dimensional toy universe that remembers what a visitor draws on it. A calm ocean of neurons, each with four wires to the corners of its cell. Draw a stroke: the ocean is shown it eight times, the wires along it deepen, and afterwards the ocean replays the stroke on its own, whole at first, then in pieces, until sleep wears it away. Recall, memory, replay, Hebbian learning, excitable medium, interactive simulation to draw on.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: a calm ocean of neurons that replays what is drawn on it"></canvas></div>
+
+<header class="plate">
+  <h1>Omokage<small>cosmo 14 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>firing</dt><dd id="oFire">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Draw on the ocean. It will remember.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A grid of 48 by 48 cells with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Neurons.</b> Every cell holds a neuron, with a wire to each of the four corners of its cell, so four neurons meet at every corner. A neuron has 8 units of strength, shared among its four wires. At birth every wire has 2.</span></li>
+      <li><span><b>Spike.</b> A neuron that fires lights its four corners: after one tick the spike is at the corner, after another it reaches the neurons that meet there. A neuron adds up the strength of its wires whose corners are lit. If the sum is 7 or more, it fires. Then it cannot fire for 4 ticks.</span></li>
+      <li><span><b>Solitude.</b> A neuron that has stayed silent for as long as its patience lasts fires on its own. Patience is 1,000 to 3,000 ticks, set at birth.</span></li>
+      <li><span><b>The visitor.</b> Where the visitor touches, the neuron fires. A stroke, once drawn, is shown to the ocean eight times: a light travels along it, one neuron every two ticks. At birth the seed draws one stroke.</span></li>
+      <li><span><b>Learning.</b> Only a neuron fired by the visitor learns. Each of its wires whose corner is lit at that tick gains one unit of strength, taken from the weakest wire whose corner is dark and which still has some.</span></li>
+      <li><span><b>Sleep.</b> Every 40,000 ticks, each on its own clock, a neuron sleeps for 100 ticks, and its strongest wire gives one unit to its weakest.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Activity</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="Neurons firing per tick, over the last 280 ticks"></canvas>
+    <dl class="tally">
+      <dt>Firing now</dt><dd id="oNow">0</dd>
+      <dt>Asleep now</dt><dd id="oSleep">0</dd>
+      <dt>Fired alone</dt><dd id="oLone">0</dd>
+      <dt>Fired by a spike</dt><dd id="oHeard">0</dd>
+      <dt>Fired by the visitor</dt><dd id="oTouch">0</dd>
+    </dl>
+    <p>The curve is the number of neurons firing at each tick, over the last 280 ticks. A neuron fired by a spike is the ocean answering itself: nothing from outside is acting on it at that moment.</p>
+  </section>
+
+  <section>
+    <h2>What is remembered</h2>
+    <dl class="tally">
+      <dt>Strokes drawn by the seed</dt><dd id="oSeedStrokes">0</dd>
+      <dt>Strokes drawn by you</dt><dd id="oYourStrokes">0</dd>
+      <dt>Neurons that answer</dt><dd id="oAnswer">0</dd>
+      <dt>Units moved by learning</dt><dd id="oMoved">0</dd>
+      <dt>Units given back in sleep</dt><dd id="oBack">0</dd>
+    </dl>
+    <p>A neuron answers when two neighbouring wires hold 7 units or more between them: a spike from one side is then enough to fire it. Thick wires are strong. The fresh ocean answers to nothing, and its lone firings go nowhere.</p>
+    <p>Press and drag to draw. The blue line is a stroke being shown, the white ring is the light of the visitor. Draw over a fading stroke to teach it again.</p>
+    <p id="oFate">Randomness is used only at birth. Until it is touched, this universe is decided by its seed.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="4">×4</button>
+    <button type="button" data-speed="16">×16</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 48;          // cells per side of the torus
+  var N = M * M;       // neurons, one per cell
+  var BUD = 8;         // units of strength a neuron shares among its four wires
+  var TH = 7;          // a neuron fires when the strength of its wires to lit corners reaches this
+  var RF = 4;          // ticks a neuron cannot fire after firing
+  var RMIN = 1000;     // patience: silent ticks until a neuron fires on its own, RMIN to RMIN + RVAR
+  var RVAR = 2000;
+  var NIGHT = 40000;   // ticks between two sleeps of a neuron
+  var SLEEP = 100;     // ticks a neuron sleeps
+  var SHOW = 8;        // times a stroke is shown to the ocean
+  var LEN = 60;        // neurons in the stroke the seed draws
+  var MAXLEN = 600;    // longest stroke the visitor can draw
+  var MAXSHOWS = 16;   // strokes that can be shown at once
+  var FRAMES = 4;      // frames per tick at ×1
+  var DX = [1, 1, 0, -1, -1, -1, 0, 1], DY = [0, 1, 1, 1, 0, -1, -1, -1];
+  var TRY = [0, 1, 7, 2, 6];
+
+  // ───────── state ─────────
+  var S = new Uint8Array(N * 4);           // strength of the wire of each neuron to each corner: TL TR BR BL
+  var ref = new Int32Array(N), quiet = new Int32Array(N), rest = new Int32Array(N), clock = new Int32Array(N);
+  var CR = new Int32Array(N * 4);          // the four corners of each cell
+  var nA = new Uint8Array(N);              // lit corners, the spike on its way to the corner
+  var nB = new Uint8Array(N);              // lit corners, the spike on its way from the corner to the neurons
+  var nN = new Uint8Array(N);
+  var lit = new Uint8Array(N);             // neurons under the visitor's light this tick
+  var litList = [];
+  var fl = new Int32Array(N), nf = 0;      // who fired this tick
+  var HIST = 280, hist = new Uint16Array(HIST);
+  var shows = [];                          // strokes being shown: { p: cells, start: tick of the first light }
+  var touchQ = [];                         // cells touched since the last tick
+  var cur = null;                          // the stroke being drawn
+  var tick = 0, seed = '', lone = 0, heardN = 0, touchN = 0, moved = 0, back = 0, seedStrokes = 0, yourStrokes = 0;
+  (function () {
+    for (var i = 0; i < N; i++) {
+      var x = i % M, y = (i - x) / M, x1 = (x + 1) % M, y1 = (y + 1) % M;
+      CR[i * 4] = y * M + x; CR[i * 4 + 1] = y * M + x1; CR[i * 4 + 2] = y1 * M + x1; CR[i * 4 + 3] = y1 * M + x;
+    }
+  })();
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // the stroke of the seed: a wandering line that never comes near itself
+  function seedStroke(rnd) {
+    var x = Math.floor(rnd() * M), y = Math.floor(rnd() * M), d = Math.floor(rnd() * 8);
+    var p = [y * M + x], used = new Uint8Array(N), u, j, q, dd, nx, ny, ok, near, ax, ay;
+    used[y * M + x] = 1;
+    while (p.length < LEN) {
+      u = rnd();
+      d = (d + (u < 0.15 ? 1 : (u < 0.3 ? 7 : 0))) % 8;
+      ok = false;
+      for (j = 0; j < 5; j++) {
+        dd = (d + TRY[j]) % 8;
+        nx = (x + DX[dd] + M) % M; ny = (y + DY[dd] + M) % M;
+        if (used[ny * M + nx]) continue;
+        near = false;
+        for (q = 0; q < p.length - 2; q++) {
+          ax = Math.abs(p[q] % M - nx); ay = Math.abs(Math.floor(p[q] / M) - ny);
+          if (Math.min(ax, M - ax) <= 1 && Math.min(ay, M - ay) <= 1) { near = true; break; }
+        }
+        if (!near) { ok = true; break; }
+      }
+      if (!ok) break;
+      x = nx; y = ny; d = dd;
+      p.push(y * M + x); used[y * M + x] = 1;
+    }
+    return p;
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    S.fill(BUD / 4);
+    for (i = 0; i < N; i++) rest[i] = RMIN + Math.floor(rnd() * RVAR);
+    for (i = 0; i < N; i++) quiet[i] = Math.floor(rnd() * rest[i]);
+    for (i = 0; i < N; i++) clock[i] = Math.floor(rnd() * NIGHT);
+    ref.fill(0); nA.fill(0); nB.fill(0); lit.fill(0); hist.fill(0);
+    shows = [{ p: seedStroke(rnd), start: 1 }];
+    touchQ = []; cur = null; litList = [];
+    nf = 0; tick = 0; lone = 0; heardN = 0; touchN = 0; moved = 0; back = 0; seedStrokes = 1; yourStrokes = 0;
+  }
+
+  // ───────── learning and forgetting ─────────
+  // every wire of neuron i whose corner is lit takes one unit from the weakest wire whose corner is dark
+  function learn(i) {
+    var b = i * 4, k, j, best;
+    for (k = 0; k < 4; k++) {
+      if (nB[CR[b + k]] === 0) continue;
+      best = -1;
+      for (j = 0; j < 4; j++) {
+        if (nB[CR[b + j]] !== 0 || S[b + j] === 0) continue;
+        if (best < 0 || S[b + j] < S[b + best]) best = j;
+      }
+      if (best >= 0) { S[b + best]--; S[b + k]++; moved++; }
+    }
+  }
+  // the strongest wire gives one unit to the weakest
+  function soften(i) {
+    var b = i * 4, hi = 0, lo = 0, k;
+    for (k = 1; k < 4; k++) {
+      if (S[b + k] > S[b + hi]) hi = k;
+      if (S[b + k] < S[b + lo]) lo = k;
+    }
+    if (S[b + hi] - S[b + lo] >= 2) { S[b + hi]--; S[b + lo]++; back++; }
+  }
+
+  // ───────── one tick ─────────
+  function step() {
+    var i, k, b, t = tick + 1, d, sh, sum, heard, touched, tmp;
+    // the light of the visitor
+    for (i = 0; i < litList.length; i++) lit[litList[i]] = 0;
+    litList.length = 0;
+    for (k = shows.length - 1; k >= 0; k--) {
+      sh = shows[k]; d = t - sh.start;
+      if (d >= 2 * sh.p.length * SHOW) { shows.splice(k, 1); continue; }
+      if (d >= 0 && d % 2 === 0) { i = sh.p[(d / 2) % sh.p.length]; if (!lit[i]) { lit[i] = 1; litList.push(i); } }
+    }
+    for (k = 0; k < touchQ.length; k++) { i = touchQ[k]; if (!lit[i]) { lit[i] = 1; litList.push(i); } }
+    touchQ.length = 0;
+
+    nN.fill(0); nf = 0;
+    for (i = 0; i < N; i++) {
+      b = i * 4;
+      if (++clock[i] >= NIGHT) { clock[i] = 0; ref[i] = SLEEP; soften(i); }
+      if (ref[i] > 0) { ref[i]--; quiet[i]++; continue; }
+      sum = 0;
+      for (k = 0; k < 4; k++) if (nB[CR[b + k]]) sum += S[b + k];
+      heard = sum >= TH; touched = lit[i] === 1;
+      if (!heard && !touched && quiet[i] < rest[i]) { quiet[i]++; continue; }
+      for (k = 0; k < 4; k++) nN[CR[b + k]] = 1;
+      fl[nf++] = i;
+      ref[i] = RF; quiet[i] = 0;
+      if (touched) { touchN++; learn(i); }
+      else if (heard) heardN++;
+      else lone++;
+    }
+    tmp = nB; nB = nA; nA = nN; nN = tmp;
+    tick++;
+    hist[tick % HIST] = nf;
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f';
+  var WHITE_HEX = '#ebe8df', AMBER = '#ffb13d', BLUE = '#6f9dff';
+  var CXo = [0, 1, 1, 0], CYo = [0, 0, 1, 1];
+  var TAU = 6.283185307179586;
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512, phase = 1;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6)));
+    var p = Math.min(tilePx, 1536);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  // part of the wire of cell i to its corner k, from share u0 to share u1 (0 = neuron, 1 = corner)
+  function part(i, k, s, u0, u1) {
+    var x = i % M, y = (i - x) / M;
+    var ax = (x + 0.5) * s, ay = (y + 0.5) * s, dx = (CXo[k] - 0.5) * s, dy = (CYo[k] - 0.5) * s;
+    bctx.moveTo(ax + dx * u0, ay + dy * u0); bctx.lineTo(ax + dx * u1, ay + dy * u1);
+  }
+  // a stroke as a line through its cells; steps across the edge of the tile are left out
+  function trace(p, s) {
+    var j, x0, y0, x1, y1;
+    for (j = 1; j < p.length; j++) {
+      x0 = p[j - 1] % M; y0 = (p[j - 1] - x0) / M; x1 = p[j] % M; y1 = (p[j] - x1) / M;
+      if (Math.abs(x1 - x0) > 1 || Math.abs(y1 - y0) > 1) continue;
+      bctx.moveTo((x0 + 0.5) * s, (y0 + 0.5) * s); bctx.lineTo((x1 + 0.5) * s, (y1 + 0.5) * s);
+    }
+  }
+  function draw() {
+    var B = buf.width, s = B / M, i, k, f, pass, x, y, lv;
+    var p = phase < 0 ? 0 : (phase > 1 ? 1 : phase);
+    bctx.globalAlpha = 1;
+    bctx.fillStyle = VOID_HEX; bctx.fillRect(0, 0, B, B);
+    // strokes being shown, and the one being drawn
+    bctx.lineCap = 'round'; bctx.lineJoin = 'round';
+    bctx.strokeStyle = 'rgba(111, 157, 255, 0.28)';
+    bctx.lineWidth = Math.max(2, s * 0.5);
+    bctx.beginPath();
+    for (k = 0; k < shows.length; k++) trace(shows[k].p, s);
+    bctx.stroke();
+    if (cur && cur.length > 1) {
+      bctx.strokeStyle = 'rgba(111, 157, 255, 0.6)';
+      bctx.beginPath(); trace(cur, s); bctx.stroke();
+    }
+    // wires, one pass for each strength: stronger is thicker and brighter
+    for (lv = 1; lv <= BUD; lv++) {
+      bctx.strokeStyle = 'rgba(235, 232, 223, ' + (lv < 4 ? 0.04 + 0.03 * lv : 0.2 + 0.09 * lv).toFixed(2) + ')';
+      bctx.lineWidth = Math.max(lv < 4 ? 0.6 : 1, s * (lv < 4 ? 0.03 : 0.02 + 0.025 * lv));
+      bctx.beginPath();
+      for (i = 0; i < N; i++) for (k = 0; k < 4; k++) if (S[i * 4 + k] === lv) part(i, k, s, 0.3, 1);
+      bctx.stroke();
+    }
+    // spikes
+    var t0 = p - 0.6 < 0 ? 0 : p - 0.6;
+    bctx.strokeStyle = AMBER;
+    // leaving the neurons that fired this tick, down all four wires
+    bctx.lineWidth = Math.max(1, s * 0.09);
+    bctx.beginPath();
+    for (f = 0; f < nf; f++) for (k = 0; k < 4; k++) part(fl[f], k, s, t0, p);
+    bctx.stroke();
+    // arriving from the corners: thin on weak wires, thick on wires of 4 or more
+    for (pass = 0; pass < 2; pass++) {
+      bctx.lineWidth = pass ? Math.max(1.5, s * 0.2) : Math.max(1, s * 0.06);
+      bctx.globalAlpha = pass ? 1 : 0.55;
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        for (k = 0; k < 4; k++) {
+          lv = S[i * 4 + k];
+          if (lv === 0 || (lv >= 4 ? 1 : 0) !== pass) continue;
+          if (nB[CR[i * 4 + k]]) part(i, k, s, 1 - p, 1 - t0);
+        }
+      }
+      bctx.stroke();
+    }
+    bctx.globalAlpha = 1;
+    // neurons: awake, asleep
+    var rad = s * 0.13;
+    for (pass = 0; pass < 2; pass++) {
+      bctx.globalAlpha = pass ? 0.2 : 0.75;
+      bctx.fillStyle = WHITE_HEX;
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        if ((ref[i] > RF ? 1 : 0) !== pass) continue;
+        x = (i % M + 0.5) * s; y = (Math.floor(i / M) + 0.5) * s;
+        bctx.moveTo(x + rad, y); bctx.arc(x, y, rad, 0, TAU);
+      }
+      bctx.fill();
+    }
+    // the neurons that just fired swell and fade
+    bctx.globalAlpha = 1 - 0.75 * p;
+    bctx.fillStyle = AMBER;
+    bctx.beginPath();
+    var r2 = s * (0.24 + 0.22 * p);
+    for (f = 0; f < nf; f++) {
+      i = fl[f];
+      x = (i % M + 0.5) * s; y = (Math.floor(i / M) + 0.5) * s;
+      bctx.moveTo(x + r2, y); bctx.arc(x, y, r2, 0, TAU);
+    }
+    bctx.fill();
+    // the light of the visitor
+    bctx.globalAlpha = 1;
+    bctx.strokeStyle = WHITE_HEX;
+    bctx.lineWidth = Math.max(1, s * 0.08);
+    bctx.beginPath();
+    var r3 = s * 0.55;
+    for (f = 0; f < litList.length; f++) {
+      i = litList[f];
+      x = (i % M + 0.5) * s; y = (Math.floor(i / M) + 0.5) * s;
+      bctx.moveTo(x + r3, y); bctx.arc(x, y, r3, 0, TAU);
+    }
+    bctx.stroke();
+
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2), oy = Math.round((sky.height - T) / 2);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oFire = document.getElementById('oFire'), oSeed = document.getElementById('oSeed');
+  var oNow = document.getElementById('oNow'), oSleep = document.getElementById('oSleep');
+  var oLone = document.getElementById('oLone'), oHeard = document.getElementById('oHeard'), oTouch = document.getElementById('oTouch');
+  var oSeedStrokes = document.getElementById('oSeedStrokes'), oYourStrokes = document.getElementById('oYourStrokes');
+  var oAnswer = document.getElementById('oAnswer'), oMoved = document.getElementById('oMoved'), oBack = document.getElementById('oBack');
+  var oFate = document.getElementById('oFate');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function updateUI() {
+    var i, k, sl = 0, ans = 0;
+    for (i = 0; i < N; i++) {
+      if (ref[i] > RF) sl++;
+      for (k = 0; k < 4; k++) if (S[i * 4 + k] + S[i * 4 + (k + 1) % 4] >= TH) { ans++; break; }
+    }
+    oTick.textContent = tick.toLocaleString('en-US');
+    oFire.textContent = String(nf);
+    oNow.textContent = String(nf);
+    oSleep.textContent = String(sl);
+    oLone.textContent = lone.toLocaleString('en-US');
+    oHeard.textContent = heardN.toLocaleString('en-US');
+    oTouch.textContent = touchN.toLocaleString('en-US');
+    oSeedStrokes.textContent = String(seedStrokes);
+    oYourStrokes.textContent = String(yourStrokes);
+    oAnswer.textContent = String(ans);
+    oMoved.textContent = moved.toLocaleString('en-US');
+    oBack.textContent = back.toLocaleString('en-US');
+    oFate.textContent = touched0
+      ? 'Randomness is used only at birth. You have touched this universe: its history is now yours, and the seed alone will not bring it back.'
+      : 'Randomness is used only at birth. Until it is touched, this universe is decided by its seed.';
+    // the curve of activity
+    var w = spark.width, h = spark.height, top = 10;
+    for (i = 0; i < HIST; i++) if (hist[i] > top) top = hist[i];
+    sctx.clearRect(0, 0, w, h);
+    sctx.strokeStyle = AMBER; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+    sctx.beginPath();
+    for (i = 0; i < HIST; i++) {
+      var q = hist[(tick + 1 + i) % HIST];
+      var px = i * (w - 2) / (HIST - 1) + 1, py = h - 2 - q * (h - 4) / top;
+      if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+    }
+    sctx.stroke();
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0, touched0 = false;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      while (acc >= 1) { step(); acc -= 1; }
+      phase = speed > FRAMES ? 0.6 : Math.min(1, acc + speed / FRAMES);
+      draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0; phase = 1; touched0 = false;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; phase = 0.6; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // ───────── the visitor: press and drag to draw a stroke ─────────
+  function cellAt(e) {
+    var rc = sky.getBoundingClientRect();
+    var r = sky.width / Math.max(1, rc.width);
+    var T = tilePx;
+    var px = (e.clientX - rc.left) * r - Math.round((sky.width - T) / 2);
+    var py = (e.clientY - rc.top) * r - Math.round((sky.height - T) / 2);
+    px = ((px % T) + T) % T; py = ((py % T) + T) % T;
+    var x = Math.min(M - 1, Math.floor(px * M / T)), y = Math.min(M - 1, Math.floor(py * M / T));
+    return y * M + x;
+  }
+  function touch(c) {
+    touched0 = true;
+    touchQ.push(c);
+    if (cur.length < MAXLEN) cur.push(c);
+  }
+  // walk from the last cell of the stroke to cell c, the short way round the torus, one neighbour at a time
+  function extend(c) {
+    var l = cur[cur.length - 1];
+    if (l === c) return;
+    var x = l % M, y = (l - x) / M, tx = c % M, ty = (c - tx) / M;
+    var dx = tx - x, dy = ty - y;
+    if (dx > M / 2) dx -= M; else if (dx < -M / 2) dx += M;
+    if (dy > M / 2) dy -= M; else if (dy < -M / 2) dy += M;
+    while (dx !== 0 || dy !== 0) {
+      var sx = dx > 0 ? 1 : (dx < 0 ? -1 : 0), sy = dy > 0 ? 1 : (dy < 0 ? -1 : 0);
+      x = (x + sx + M) % M; y = (y + sy + M) % M; dx -= sx; dy -= sy;
+      touch(y * M + x);
+    }
+  }
+  sky.addEventListener('pointerdown', function (e) {
+    cur = [];
+    touch(cellAt(e));
+    try { sky.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!running) draw();
+  });
+  sky.addEventListener('pointermove', function (e) {
+    if (!cur) return;
+    extend(cellAt(e));
+    if (!running) draw();
+  });
+  function endStroke() {
+    if (!cur) return;
+    // a stroke of four neurons or more is shown to the ocean; anything shorter is only a touch
+    if (cur.length >= 4 && shows.length < MAXSHOWS) {
+      shows.push({ p: cur, start: tick + 2 });
+      yourStrokes++;
+    }
+    cur = null;
+    if (!running) { draw(); updateUI(); }
+  }
+  sky.addEventListener('pointerup', endStroke);
+  sky.addEventListener('pointercancel', endStroke);
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
