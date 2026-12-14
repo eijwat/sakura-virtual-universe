@@ -18,5 +18,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 10 | [Kizuna](worlds/10-kizuna.html) | Atoms of hydrogen, carbon, nitrogen, oxygen and phosphorus join by covalent bonds, trade partners for stronger ones, cling by hydrogen bonds, and are broken apart by light. |
 | 11 | [Shizuku](worlds/11-shizuku.html) | The laws of Kizuna with three atoms in four being hydrogen. The big tangles give way to small molecules: water, methane, ammonia, phosphine. |
 | 12 | [Hirameki](worlds/12-hirameki.html) | A grid of neurons, each on a card with wires to its corners. Spikes run along the wires and circle in closed circuits, until the circuit tires, sleeps and rewires. |
+| 13 | [Wadachi](worlds/13-wadachi.html) | Neurons that learn. A wire that brings a spike when its neuron fires grows stronger, at the cost of one that brought none. Used paths deepen like ruts in a road, and the ruts slowly move. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
