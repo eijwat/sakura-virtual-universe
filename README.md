@@ -17,5 +17,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 09 | [Tsuzuri](worlds/09-tsuzuri.html) | Four kinds of bases, A, T, G and C, pair up and link into strands. A strand is a template for its complement, and since every strand falls apart, a sequence lasts only by being copied. |
 | 10 | [Kizuna](worlds/10-kizuna.html) | Atoms of hydrogen, carbon, nitrogen, oxygen and phosphorus join by covalent bonds, trade partners for stronger ones, cling by hydrogen bonds, and are broken apart by light. |
 | 11 | [Shizuku](worlds/11-shizuku.html) | The laws of Kizuna with three atoms in four being hydrogen. The big tangles give way to small molecules: water, methane, ammonia, phosphine. |
+| 12 | [Hirameki](worlds/12-hirameki.html) | A grid of neurons, each on a card with wires to its corners. Spikes run along the wires and circle in closed circuits, until the circuit tires, sleeps and rewires. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
