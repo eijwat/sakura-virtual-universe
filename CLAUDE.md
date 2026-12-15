@@ -48,7 +48,7 @@
 | 12 | Hirameki / 閃き（ひらめき） | `worlds/12-hirameki.html` | https://claude.ai/artifact/LsZuAsSqus1J3PTK4Eyb2E （slug `a0ed191a-ff7f-49cf-a5f5-c197b157b1ff`） | v1: 動いた。「ニューロンは面白いですね。脳の秘密の一端がみえます」（ユーザー、2026-12-14） |
 | 13 | Wadachi / 轍（わだち） | `worlds/13-wadachi.html` | https://claude.ai/artifact/SFEKM11Gi3yue43VSzBHeL （slug `cc7115f2-bc91-4d3f-a01e-571a4b74fe75`） | v1: 動いた。「ワダチは全体がちかちかしていて、それが徐々に収まっていく感じです。線香花火のようです」（ユーザー、2026-12-15） |
 | 14 | Omokage / 面影（おもかげ） | `worlds/14-omokage.html` | https://claude.ai/artifact/AF5xQyuN8yvbgDR2qqkKst （slug `4ad9b6ef-cbb7-414f-b61d-b4f75018f207`） | v1: 「ちかちかランダムに点滅と、青い線をたどるシグナルのふたつ。非常に単調な世界です。改訂しましょう」（ユーザー、2026-12-15）→ v2 に改訂。v2: 「v2は単調さがなくなりました。陣地とりゲームのようでおもしろいです」（ユーザー、2026-12-15） |
-| 15 | Koma / 駒（こま） | `worlds/15-koma.html` | https://claude.ai/artifact/GgtjebeCoKcuNMkFpbp6AC （slug `7f0af84e-a61a-4ffe-8253-6dd0b66e3ea1`） | v1: 「これはシュールですね。面白すぎます。傑作かも」（ユーザー、2026-12-15） |
+| 15 | Koma / 駒（こま） | `worlds/15-koma.html` | https://claude.ai/artifact/GgtjebeCoKcuNMkFpbp6AC （slug `7f0af84e-a61a-4ffe-8253-6dd0b66e3ea1`） | v1: 「これはシュールですね。面白すぎます。傑作かも」「この宇宙には『詰み』がなく、王が囲まれても何も終わらない。素敵な宇宙です」（ユーザー、2026-12-15） |
 | 16 | Shirokuro / 白黒（しろくろ） | `worlds/16-shirokuro.html` | https://claude.ai/artifact/Eios4shiJZbzj3s9FxHY15 （slug `6f1d2d79-888f-4e57-bfb9-c2022337d010`） | v1: 動いた。「オセロって、宇宙だったんだ。おもしろい」（ユーザー、2026-12-15） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
