@@ -50,7 +50,7 @@
 | 14 | Omokage / 面影（おもかげ） | `worlds/14-omokage.html` | https://claude.ai/artifact/AF5xQyuN8yvbgDR2qqkKst （slug `4ad9b6ef-cbb7-414f-b61d-b4f75018f207`） | v1: 「ちかちかランダムに点滅と、青い線をたどるシグナルのふたつ。非常に単調な世界です。改訂しましょう」（ユーザー、2026-12-15）→ v2 に改訂。v2: 「v2は単調さがなくなりました。陣地とりゲームのようでおもしろいです」（ユーザー、2026-12-15） |
 | 15 | Koma / 駒（こま） | `worlds/15-koma.html` | https://claude.ai/artifact/GgtjebeCoKcuNMkFpbp6AC （slug `7f0af84e-a61a-4ffe-8253-6dd0b66e3ea1`） | v1: 「これはシュールですね。面白すぎます。傑作かも」「この宇宙には『詰み』がなく、王が囲まれても何も終わらない。素敵な宇宙です」（ユーザー、2026-12-15） |
 | 16 | Shirokuro / 白黒（しろくろ） | `worlds/16-shirokuro.html` | https://claude.ai/artifact/Eios4shiJZbzj3s9FxHY15 （slug `6f1d2d79-888f-4e57-bfb9-c2022337d010`） | v1: 動いた。「オセロって、宇宙だったんだ。おもしろい」（ユーザー、2026-12-15） |
-| 17 | Kagami / 鏡（かがみ） | `worlds/17-kagami.html` | https://claude.ai/artifact/GB7n14tCiFAMqY8Tmy4Lns （slug `7ae2b181-b5c6-4382-93d0-463a3447e888`） | v1 未観察 |
+| 17 | Kagami / 鏡（かがみ） | `worlds/17-kagami.html` | https://claude.ai/artifact/GB7n14tCiFAMqY8Tmy4Lns （slug `7ae2b181-b5c6-4382-93d0-463a3447e888`） | v1: 動いた。「これはもっとも遠くまで行くかもしれません。しばらく様子をみます」（ユーザー、2026-12-15）。長く見た結果は未報告 |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
