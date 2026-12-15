@@ -25,5 +25,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 17 | [Kagami](worlds/17-kagami.html) | A universe with no table of forces. How strongly one kind of particle is drawn to another is counted, at every place, from the kinds present there. Where the matter moves, the law changes. |
 | 18 | [Ishi](worlds/18-ishi.html) | Go with no players, on a board with no edge. Each colour in turn sets a stone where its group can breathe, a group left with no liberty is taken, and the oldest stone is lifted away. Territories form, are surrounded and fall. |
 | 19 | [Nagare](worlds/19-nagare.html) | Mahjong with no players. Sixty-four hands pass their loneliest tile to the neighbour the wind points to; a hand that becomes complete is gathered with its four neighbours and dealt again. Order grows, wins, and is scattered. |
+| 20 | [Yodomi](worlds/20-yodomi.html) | One wave of light and a clock in every place: the brighter the light, the slower the time. With no law of attraction, the light gathers into lumps that hold themselves together, and ends as a sky of still stars. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
