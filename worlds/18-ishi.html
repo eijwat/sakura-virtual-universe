@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ishi</title>
+<meta name="claude:search" content="Ishi is a two-dimensional toy universe of black and white stones: Go with no players, on a board with no edge. Each colour in turn sets a stone where its group can breathe, groups left with no liberty are taken, and the oldest stone is lifted away. Territories form, are surrounded, and fall, without end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: black and white stones surrounding and taking each other on a board with no edge"></canvas></div>
+
+<header class="plate">
+  <h1>Ishi<small>cosmo 18 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>black : white</dt><dd id="oShare">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Go with no players. A stone lives while its group can breathe.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A board of 38 by 38 points with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Stones.</b> A point is empty or holds a stone, black or white. Stones of one colour joined along the lines are one group. The empty points next to a group are its liberties.</span></li>
+      <li><span><b>Turn.</b> Black and white act in turn, one stone each tick.</span></li>
+      <li><span><b>Taking.</b> When a stone is set, every group of the other colour left with no liberty is taken off the board. A stone is never set where its own group would then have no liberty.</span></li>
+      <li><span><b>Setting down.</b> The colour whose turn it is sets a stone where its group will have the most liberties, counting no more than 4. Among equals, where it touches the enemy group with the fewest liberties. Among equals, on the point that has gone longest without a stone being set on it.</span></li>
+      <li><span><b>Lifting.</b> The board holds 900 stones. When there is one too many, the stone set down longest ago is lifted away.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Black and white</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="Share of black stones, over the last 5,600 ticks"></canvas>
+    <dl class="tally">
+      <dt>Black</dt><dd id="oBlack">0</dd>
+      <dt>White</dt><dd id="oWhite">0</dd>
+      <dt>Groups</dt><dd id="oGroups">0</dd>
+      <dt>Largest group</dt><dd id="oBig">0</dd>
+      <dt>Taken by the last stone</dt><dd id="oTurn">0</dd>
+      <dt>Most taken by one stone</dt><dd id="oMax">0</dd>
+      <dt>Stones taken so far</dt><dd id="oTotal">0</dd>
+      <dt>Stones lifted so far</dt><dd id="oLift">0</dd>
+    </dl>
+    <p>The curve is the share of black among the stones, over the last 5,600 ticks; the middle line is one half. The amber ring is the stone just set down, the amber dots are the points where stones were just taken, and the small cross is the point of the stone just lifted.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The board begins empty. The seed decides only how long each point counts as having gone without a stone, which settles every choice among equals. Randomness is used only there. The same seed gives the same history.</p>
+    <p>There is no passing, no rule of ko, no counting of territory, and nobody wins.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="8">×8</button>
+    <button type="button" data-speed="64">×64</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 38;          // points per side of the torus (two 19-line boards each way)
+  var N = M * M;
+  var D = 900;         // stones the board holds
+  var LCAP = 4;        // liberties are counted no further than this when choosing
+  var FRAMES = 8;      // frames per tick at ×1
+
+  // ───────── state ─────────
+  var C = new Uint8Array(N);        // 0 empty, 1 black, 2 white
+  var ST = new Int32Array(N);       // tick a stone was last set on this point (birth: a rank below zero)
+  var CT = new Int32Array(N);       // tick a stone was last taken from this point
+  var NBR = new Int32Array(N * 4);
+  var G = new Int32Array(N);        // group of the stone on a point
+  var memList = new Int32Array(N), memStart = new Int32Array(N), memCnt = new Int32Array(N);
+  var libList = new Int32Array(N * 4), libStart = new Int32Array(N), libCnt = new Int32Array(N);
+  var mark = new Int32Array(N), stack = new Int32Array(N), stamp = 0, ng = 0, esc = 0;
+  var og = new Int32Array(4);
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0;
+  var tick = 0, seed = '', nd = 0, lastTake = 0, maxTake = 0, total = 0, lifted = 0, lastSq = -1, liftSq = -1;
+  (function () {
+    for (var i = 0; i < N; i++) {
+      var x = i % M, y = Math.floor(i / M);
+      NBR[i * 4] = y * M + (x + 1) % M;
+      NBR[i * 4 + 1] = ((y + 1) % M) * M + x;
+      NBR[i * 4 + 2] = y * M + (x + M - 1) % M;
+      NBR[i * 4 + 3] = ((y + M - 1) % M) * M + x;
+    }
+  })();
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i, j, tmp, o = [];
+    for (i = 0; i < N; i++) o.push(i);
+    for (i = N - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); tmp = o[i]; o[i] = o[j]; o[j] = tmp; }
+    for (i = 0; i < N; i++) ST[o[i]] = i - N;
+    C.fill(0); CT.fill(-1); mark.fill(0); stamp = 0; ng = 0;
+    nd = 0; tick = 0; lastTake = 0; maxTake = 0; total = 0; lifted = 0; lastSq = -1; liftSq = -1; hn = 0; hist.fill(0.5);
+  }
+
+  // ───────── one tick ─────────
+  // find every group, its stones and its liberties
+  function groups() {
+    var i, g, c, sp, p, q, d, mp = 0, lp = 0;
+    ng = 0;
+    G.fill(-1);
+    for (i = 0; i < N; i++) {
+      if (!C[i] || G[i] >= 0) continue;
+      g = ng++; c = C[i]; memStart[g] = mp; libStart[g] = lp; stamp++;
+      sp = 0; stack[sp++] = i; G[i] = g; memList[mp++] = i;
+      while (sp) {
+        p = stack[--sp];
+        for (d = 0; d < 4; d++) {
+          q = NBR[p * 4 + d];
+          if (C[q] === 0) { if (mark[q] !== stamp) { mark[q] = stamp; libList[lp++] = q; } }
+          else if (C[q] === c && G[q] < 0) { G[q] = g; stack[sp++] = q; memList[mp++] = q; }
+        }
+      }
+      memCnt[g] = mp - memStart[g]; libCnt[g] = lp - libStart[g];
+    }
+  }
+  // liberties the group of a stone of colour s set on point i would have, after taking.
+  // also leaves in esc the fewest liberties among the enemy groups it touches (99 if none)
+  function breaths(i, s) {
+    var e = 3 - s, n = 0, d, q, c, g, k, b, p, d2, r, no = 0, cap = false, hit, m;
+    stamp++; mark[i] = stamp; esc = 99;
+    for (d = 0; d < 4; d++) {
+      q = NBR[i * 4 + d]; c = C[q];
+      if (c === 0) { if (mark[q] !== stamp) { mark[q] = stamp; n++; } }
+      else if (c === s) {
+        g = G[q]; og[no++] = g; b = libStart[g];
+        for (k = 0; k < libCnt[g]; k++) { p = libList[b + k]; if (mark[p] !== stamp) { mark[p] = stamp; n++; } }
+      } else {
+        g = G[q];
+        if (libCnt[g] < esc) esc = libCnt[g];
+        if (libCnt[g] === 1) cap = true;
+      }
+    }
+    if (cap) {
+      // points of the taken groups that touch the new group become its liberties
+      for (d = 0; d < 4; d++) {
+        q = NBR[i * 4 + d];
+        if (C[q] !== e || libCnt[G[q]] !== 1) continue;
+        g = G[q]; b = memStart[g];
+        for (k = 0; k < memCnt[g]; k++) {
+          p = memList[b + k];
+          if (mark[p] === stamp) continue;
+          hit = false;
+          for (d2 = 0; d2 < 4 && !hit; d2++) {
+            r = NBR[p * 4 + d2];
+            if (r === i) hit = true;
+            else if (C[r] === s) for (m = 0; m < no; m++) if (G[r] === og[m]) { hit = true; break; }
+          }
+          if (hit) { mark[p] = stamp; n++; }
+        }
+      }
+    }
+    return n;
+  }
+  function step() {
+    var t = tick + 1, s = 1 + (t % 2), e = 3 - s, i, n, best = -1, bn = 0, be = 0, d, q, g, b, k, p, old, took = 0;
+    if (stamp > 2000000000) { mark.fill(0); stamp = 0; }
+    groups();
+    for (i = 0; i < N; i++) {
+      if (C[i]) continue;
+      n = breaths(i, s);
+      if (n === 0) continue;
+      if (n > LCAP) n = LCAP;
+      if (best < 0 || n > bn || (n === bn && (esc < be || (esc === be && ST[i] < ST[best])))) { best = i; bn = n; be = esc; }
+    }
+    liftSq = -1;
+    if (best >= 0) {
+      C[best] = s; ST[best] = t; nd++;
+      for (d = 0; d < 4; d++) {
+        q = NBR[best * 4 + d];
+        if (C[q] !== e || libCnt[G[q]] !== 1) continue;
+        g = G[q]; b = memStart[g];
+        for (k = 0; k < memCnt[g]; k++) { p = memList[b + k]; C[p] = 0; CT[p] = t; took++; }
+      }
+      nd -= took; total += took; lastTake = took; lastSq = best;
+      if (took > maxTake) maxTake = took;
+      if (nd > D) {
+        old = -1;
+        for (i = 0; i < N; i++) if (C[i] && (old < 0 || ST[i] < ST[old])) old = i;
+        C[old] = 0; nd--; lifted++; liftSq = old;
+      }
+    }
+    tick = t;
+    if (tick % 20 === 0) {
+      var nb = 0;
+      for (i = 0; i < N; i++) if (C[i] === 1) nb++;
+      hist[hn % HIST] = nd ? nb / nd : 0.5; hn++;
+    }
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f';
+  var WHITE_HEX = '#ebe8df', AMBER = '#ffb13d', BLACK_HEX = '#1a1d2b', RIM = '#5a6078';
+  var TAU = 6.283185307179586;
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6)));
+    var p = Math.min(tilePx, 1536);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  function draw() {
+    var B = buf.width, s = B / M, i, col, x, y, r = s * 0.45;
+    bctx.globalAlpha = 1;
+    bctx.fillStyle = VOID_HEX; bctx.fillRect(0, 0, B, B);
+    // the lines of the board run through the points
+    bctx.strokeStyle = 'rgba(235, 232, 223, 0.09)'; bctx.lineWidth = 1;
+    bctx.beginPath();
+    for (i = 0; i < M; i++) { bctx.moveTo((i + 0.5) * s, 0); bctx.lineTo((i + 0.5) * s, B); bctx.moveTo(0, (i + 0.5) * s); bctx.lineTo(B, (i + 0.5) * s); }
+    bctx.stroke();
+    for (col = 1; col <= 2; col++) {
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        if (C[i] !== col) continue;
+        x = (i % M + 0.5) * s; y = (Math.floor(i / M) + 0.5) * s;
+        bctx.moveTo(x + r, y); bctx.arc(x, y, r, 0, TAU);
+      }
+      bctx.fillStyle = col === 1 ? BLACK_HEX : WHITE_HEX; bctx.fill();
+      if (col === 1) { bctx.strokeStyle = RIM; bctx.lineWidth = Math.max(1, s * 0.06); bctx.stroke(); }
+    }
+    if (lastSq >= 0) {
+      // the points where stones were just taken
+      bctx.fillStyle = AMBER;
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        if (C[i] || CT[i] !== tick) continue;
+        x = (i % M + 0.5) * s; y = (Math.floor(i / M) + 0.5) * s;
+        bctx.moveTo(x + r * 0.35, y); bctx.arc(x, y, r * 0.35, 0, TAU);
+      }
+      bctx.fill();
+      // the stone just set down
+      if (C[lastSq]) {
+        bctx.strokeStyle = AMBER; bctx.lineWidth = Math.max(1.5, s * 0.1);
+        x = (lastSq % M + 0.5) * s; y = (Math.floor(lastSq / M) + 0.5) * s;
+        bctx.beginPath(); bctx.arc(x, y, r * 1.05, 0, TAU); bctx.stroke();
+      }
+    }
+    if (liftSq >= 0) {
+      bctx.strokeStyle = 'rgba(235, 232, 223, 0.5)'; bctx.lineWidth = Math.max(1, s * 0.05);
+      x = (liftSq % M + 0.5) * s; y = (Math.floor(liftSq / M) + 0.5) * s;
+      bctx.beginPath();
+      bctx.moveTo(x - r * 0.5, y - r * 0.5); bctx.lineTo(x + r * 0.5, y + r * 0.5);
+      bctx.moveTo(x + r * 0.5, y - r * 0.5); bctx.lineTo(x - r * 0.5, y + r * 0.5);
+      bctx.stroke();
+    }
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2), oy = Math.round((sky.height - T) / 2);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oShare = document.getElementById('oShare'), oSeed = document.getElementById('oSeed');
+  var oBlack = document.getElementById('oBlack'), oWhite = document.getElementById('oWhite'), oTurn = document.getElementById('oTurn');
+  var oMax = document.getElementById('oMax'), oTotal = document.getElementById('oTotal'), oLift = document.getElementById('oLift');
+  var oGroups = document.getElementById('oGroups'), oBig = document.getElementById('oBig');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function updateUI() {
+    var i, nb = 0, bigG = 0;
+    for (i = 0; i < N; i++) if (C[i] === 1) nb++;
+    groups();
+    for (i = 0; i < ng; i++) if (memCnt[i] > bigG) bigG = memCnt[i];
+    oTick.textContent = tick.toLocaleString('en-US');
+    oShare.textContent = nb + ' : ' + (nd - nb);
+    oBlack.textContent = String(nb);
+    oWhite.textContent = String(nd - nb);
+    oGroups.textContent = String(ng);
+    oBig.textContent = String(bigG);
+    oTurn.textContent = String(lastTake);
+    oMax.textContent = String(maxTake);
+    oTotal.textContent = total.toLocaleString('en-US');
+    oLift.textContent = lifted.toLocaleString('en-US');
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST);
+    sctx.clearRect(0, 0, w, h);
+    sctx.strokeStyle = 'rgba(235, 232, 223, 0.25)'; sctx.lineWidth = 1;
+    sctx.beginPath(); sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2); sctx.stroke();
+    if (n > 1) {
+      sctx.strokeStyle = AMBER; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var q = hist[(hn - n + i) % HIST];
+        var px = i * (w - 2) / (HIST - 1) + 1, py = h - 2 - q * (h - 4);
+        if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
