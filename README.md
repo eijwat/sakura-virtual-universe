@@ -19,6 +19,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 11 | [Shizuku](worlds/11-shizuku.html) | The laws of Kizuna with three atoms in four being hydrogen. The big tangles give way to small molecules: water, methane, ammonia, phosphine. |
 | 12 | [Hirameki](worlds/12-hirameki.html) | A grid of neurons, each on a card with wires to its corners. Spikes run along the wires and circle in closed circuits, until the circuit tires, sleeps and rewires. |
 | 13 | [Wadachi](worlds/13-wadachi.html) | Neurons that learn. A wire that brings a spike when its neuron fires grows stronger, at the cost of one that brought none. Used paths deepen like ruts in a road, and the ruts slowly move. |
-| 14 | [Omokage](worlds/14-omokage.html) | An ocean that remembers its visitor. Draw a stroke on it: the wires along the stroke deepen, and the ocean replays it on its own, whole at first, then in pieces, until sleep wears it away. |
+| 14 | [Omokage](worlds/14-omokage.html) | An ocean that remembers its visitor. Rested water carries ripples, and a touch sends one out. Draw a stroke on it: the wires along the stroke deepen, and every ripple that meets the stroke calls it up again, until use wears it away. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
