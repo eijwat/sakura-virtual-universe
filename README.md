@@ -22,5 +22,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 14 | [Omokage](worlds/14-omokage.html) | An ocean that remembers its visitor. Rested water carries ripples, and a touch sends one out. Draw a stroke on it: the wires along the stroke deepen, and every ripple that meets the stroke calls it up again, until use wears it away. |
 | 15 | [Koma](worlds/15-koma.html) | Shogi with no players. 320 pieces in two sides on a board with no edge: the piece that has waited longest moves, takes what it can, and a taken piece changes sides and is set down again. Territories form, drift and fall. |
 | 16 | [Shirokuro](worlds/16-shirokuro.html) | Black and white discs that turn each other over, with no players. Each colour in turn sets a disc where it turns the most, and the disc that has lain longest is lifted away. A continent of discs flickers and wanders. |
+| 17 | [Kagami](worlds/17-kagami.html) | A universe with no table of forces. How strongly one kind of particle is drawn to another is counted, at every place, from the kinds present there. Where the matter moves, the law changes. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
