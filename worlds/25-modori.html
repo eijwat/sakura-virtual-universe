@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modori</title>
+<meta name="claude:search" content="Modori is a two-dimensional toy universe whose time can be turned round. Its particles are moved by whole-number arithmetic that loses nothing, so reversing time carries every particle back along its own path, exactly, to the ordered block it was born as, and on into the time before birth. Nudge one particle by the smallest possible step and the way back is lost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.lawgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 10px 0 12px; font: 600 12px/1 "JetBrains Mono", monospace; }
+.lawgrid span { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 3px; }
+.lawgrid .cell { background: rgba(235, 232, 223, 0.06); }
+.kdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.deck button.on { border-color: var(--accent); color: var(--accent); }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: particles that spread from an ordered block, and return to it exactly when time is reversed"></canvas></div>
+
+<header class="plate">
+  <h1>Modori<small>cosmo 25 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>time runs</dt><dd id="oDir">forward</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Nothing is ever lost here. Turn time round, and everything comes home.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A square of side 128 with no edge. The right side joins the left, the top joins the bottom. Places are whole numbers of a smallest step, 65,536 steps to one unit of length.</span></li>
+      <li><span><b>Particles.</b> 1,600 particles, all alike. Each has the place where it is and the place where it was one tick ago. Nothing else: no velocity, no heat, no memory.</span></li>
+      <li><span><b>Force.</b> Two particles act on each other within a reach of 3. Nearer than 1 they push apart, at most 0.005 when they coincide. Farther they pull together, at most 0.0015 at a distance of 2. The sum of the forces on a particle is rounded to whole steps.</span></li>
+      <li><span><b>Motion.</b> The next place is twice the present place, minus the place one tick ago, plus the force.</span></li>
+    </ol>
+    <p>There is no friction, and no number is ever cut short, so no fact about the past is lost.</p>
+  </section>
+
+  <section>
+    <h2>Turning time round</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="Disorder over the last 5,600 ticks that were run"></canvas>
+    <dl class="tally">
+      <dt>Disorder</dt><dd id="oDis">0</dd>
+      <dt>Particles exactly where they were born</dt><dd id="oHome">0</dd>
+      <dt>Reversals</dt><dd id="oRev">0</dd>
+      <dt>Nudges</dt><dd id="oNudge">0</dd>
+    </dl>
+    <p><b>Reverse time</b> exchanges, for every particle, where it is with where it was. The law of motion is not changed, and it then carries everything backward. Run back to tick 0 and all 1,600 particles stand exactly where they were born, to the last step. Keep going and you see the time before the birth, which nobody arranged.</p>
+    <p><b>Nudge one particle</b> moves a single particle by one smallest step, a 65,536th of a unit. It comes from outside the universe. After a nudge, try to go home: the way back is lost within a few hundred ticks.</p>
+    <p>Disorder is 0 when all the particles are in one place and 1 when they are spread evenly (counted over 16 by 16 squares). The curve is the disorder over the last 5,600 ticks that were run. The law does not prefer either direction of time. Disorder grows both ways from the birth only because the birth was so tidy.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>A block of 40 by 40 particles, one unit apart. The colours only record where each was born: amber to blue from left to right, bright to dim from top to bottom. The seed gives each particle a place one tick earlier, at most a hundredth of a unit away. Randomness is used only there. The same seed gives the same history, in both directions.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <button id="bRev" type="button" aria-pressed="false">Reverse time</button>
+  <button id="bNudge" type="button">Nudge one particle</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="4">×4</button>
+    <button type="button" data-speed="16">×16</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var W = 128;         // side of the torus
+  var SIDE = 40;       // particles along one side of the block at birth
+  var N = SIDE * SIDE; // particles
+  var R = 3;           // reach
+  var BETA = 1 / 3;    // share of the reach where particles only push apart
+  var G = 0.005;       // strongest push
+  var A = 0.3;         // strongest pull, as a share of the strongest push
+  var S0 = 1;          // spacing of the block at birth
+  var V0 = 0.01;       // largest distance between the place at birth and the place one tick before
+  var SC = 65536;      // smallest steps in one unit of length
+  var WS = W * SC, HW = WS / 2;
+  var FRAMES = 1;      // frames per tick at ×1
+  var GC = 42;         // cells of the search grid per side (each a little wider than the reach)
+  var CW = WS / GC;
+
+  // ───────── state: whole numbers only ─────────
+  var X = new Float64Array(N), Y = new Float64Array(N), PX = new Float64Array(N), PY = new Float64Array(N);
+  var NX = new Float64Array(N), NY = new Float64Array(N), X0 = new Float64Array(N), Y0 = new Float64Array(N);
+  var cellOf = new Int32Array(N), cStart = new Int32Array(GC * GC + 1), cList = new Int32Array(N), cFill = new Int32Array(GC * GC);
+  var tick = 0, dir = 1, seed = '', revs = 0, nudges = 0;
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0, sinceHist = 0;
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function wrap(v) { v %= WS; return v < 0 ? v + WS : v; }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i, o = (W - SIDE * S0) / 2;
+    for (i = 0; i < N; i++) {
+      X[i] = Math.floor((o + (i % SIDE + 0.5) * S0) * SC);
+      Y[i] = Math.floor((o + (Math.floor(i / SIDE) + 0.5) * S0) * SC);
+    }
+    for (i = 0; i < N; i++) PX[i] = wrap(X[i] - Math.trunc((rnd() * 2 - 1) * V0 * SC));
+    for (i = 0; i < N; i++) PY[i] = wrap(Y[i] - Math.trunc((rnd() * 2 - 1) * V0 * SC));
+    X0.set(X); Y0.set(Y);
+    tick = 0; dir = 1; revs = 0; nudges = 0; hn = 0; hist.fill(0); sinceHist = 0;
+    showDir();
+  }
+
+  // ───────── one tick (the same law whichever way time runs) ─────────
+  function step() {
+    var i, j, c, cx, cy, ox, oy, e, xi, yi, dx, dy, d2, d, q, f, u, fx, fy, t;
+    cStart.fill(0);
+    for (i = 0; i < N; i++) {
+      cx = Math.floor(X[i] / CW); if (cx >= GC) cx = GC - 1;
+      cy = Math.floor(Y[i] / CW); if (cy >= GC) cy = GC - 1;
+      c = cy * GC + cx; cellOf[i] = c; cStart[c + 1]++;
+    }
+    for (c = 0; c < GC * GC; c++) { cStart[c + 1] += cStart[c]; cFill[c] = cStart[c]; }
+    for (i = 0; i < N; i++) cList[cFill[cellOf[i]]++] = i;
+
+    for (i = 0; i < N; i++) {
+      cx = cellOf[i] % GC; cy = (cellOf[i] - cx) / GC; xi = X[i]; yi = Y[i]; fx = 0; fy = 0;
+      for (oy = -1; oy <= 1; oy++) for (ox = -1; ox <= 1; ox++) {
+        c = ((cy + oy + GC) % GC) * GC + (cx + ox + GC) % GC;
+        for (e = cStart[c]; e < cStart[c + 1]; e++) {
+          j = cList[e];
+          if (j === i) continue;
+          dx = X[j] - xi; dy = Y[j] - yi;
+          if (dx > HW) dx -= WS; else if (dx < -HW) dx += WS;
+          if (dy > HW) dy -= WS; else if (dy < -HW) dy += WS;
+          dx /= SC; dy /= SC;
+          d2 = dx * dx + dy * dy;
+          if (d2 >= R * R || d2 === 0) continue;
+          d = Math.sqrt(d2); q = d / R;
+          if (q < BETA) f = G * (q / BETA - 1);
+          else { u = 2 * q - 1 - BETA; if (u < 0) u = -u; f = G * A * (1 - u / (1 - BETA)); }
+          fx += f * dx / d; fy += f * dy / d;
+        }
+      }
+      NX[i] = wrap(2 * xi - PX[i] + Math.round(fx * SC));
+      NY[i] = wrap(2 * yi - PY[i] + Math.round(fy * SC));
+    }
+    t = PX; PX = X; X = NX; NX = t;
+    t = PY; PY = Y; Y = NY; NY = t;
+    tick += dir;
+    if (++sinceHist >= 20) { sinceHist = 0; hist[hn % HIST] = disorder(); hn++; }
+  }
+  // turning time round: every particle exchanges where it is with where it was
+  function reverse() {
+    var t = X; X = PX; PX = t;
+    t = Y; Y = PY; PY = t;
+    dir = -dir; tick += dir; revs++;
+    showDir();
+  }
+  // a touch from outside: one particle moves one smallest step
+  function nudge() {
+    var i = nudges % N;
+    X[i] = wrap(X[i] + 1);
+    nudges++;
+  }
+
+  // ───────── reading the universe (not laws) ─────────
+  var DB = 16, occ = new Int32Array(DB * DB);
+  function disorder() {
+    var i, s = 0, p;
+    occ.fill(0);
+    for (i = 0; i < N; i++) occ[Math.min(DB - 1, Math.floor(Y[i] * DB / WS)) * DB + Math.min(DB - 1, Math.floor(X[i] * DB / WS))]++;
+    for (i = 0; i < DB * DB; i++) if (occ[i]) { p = occ[i] / N; s -= p * Math.log(p); }
+    return s / Math.log(DB * DB);
+  }
+  function home() {
+    var i, n = 0;
+    for (i = 0; i < N; i++) if (X[i] === X0[i] && Y[i] === Y0[i]) n++;
+    return n;
+  }
+
+  // ───────── drawing ─────────
+  var css = getComputedStyle(document.documentElement);
+  var VOID_HEX = css.getPropertyValue('--void').trim() || '#06070f';
+  var AMBER = '#ffb13d';
+  var TAU = 6.283185307179586;
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  var tilePx = 512;
+  // 8 bands of colour by the column of birth, 4 of brightness by the row
+  var CB = 8, RB = 4, HUES = [];
+  (function () {
+    for (var r = 0; r < RB; r++) for (var c = 0; c < CB; c++) {
+      var t = c / (CB - 1), l = 1 - 0.18 * r;
+      HUES.push('rgb(' + Math.round((255 - 144 * t) * l) + ',' + Math.round((177 + 7 * t) * l) + ',' + Math.round((61 + 194 * t) * l) + ')');
+    }
+  })();
+  function bandOf(i) { return Math.floor(Math.floor(i / SIDE) * RB / SIDE) * CB + Math.floor((i % SIDE) * CB / SIDE); }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6)));
+    var p = Math.min(tilePx, 1536);
+    if (buf.width !== p) { buf.width = p; buf.height = p; }
+    draw();
+  }
+  function draw() {
+    var B = buf.width, s = B / WS, i, k, x, y, r = Math.max(1.2, B / W * 0.42);
+    bctx.globalAlpha = 1;
+    bctx.fillStyle = VOID_HEX; bctx.fillRect(0, 0, B, B);
+    for (k = 0; k < CB * RB; k++) {
+      bctx.fillStyle = HUES[k];
+      bctx.beginPath();
+      for (i = 0; i < N; i++) {
+        if (bandOf(i) !== k) continue;
+        x = X[i] * s; y = Y[i] * s;
+        bctx.moveTo(x + r, y); bctx.arc(x, y, r, 0, TAU);
+      }
+      bctx.fill();
+    }
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2), oy = Math.round((sky.height - T) / 2);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    for (var ty = oy; ty < sky.height; ty += T)
+      for (var tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oDir = document.getElementById('oDir'), oSeed = document.getElementById('oSeed');
+  var oDis = document.getElementById('oDis'), oHome = document.getElementById('oHome'), oRev = document.getElementById('oRev'), oNudge = document.getElementById('oNudge');
+  var seedIn = document.getElementById('seedIn'), bRev = document.getElementById('bRev');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function showDir() {
+    oDir.textContent = dir > 0 ? 'forward' : 'backward';
+    bRev.setAttribute('aria-pressed', String(dir < 0));
+    bRev.className = dir < 0 ? 'on' : '';
+  }
+  function updateUI() {
+    var i;
+    oTick.textContent = tick.toLocaleString('en-US');
+    oDis.textContent = disorder().toFixed(3);
+    oHome.textContent = home().toLocaleString('en-US') + ' of ' + N.toLocaleString('en-US');
+    oRev.textContent = String(revs);
+    oNudge.textContent = String(nudges);
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST);
+    sctx.clearRect(0, 0, w, h);
+    if (n > 1) {
+      sctx.strokeStyle = AMBER; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var q = hist[(hn - n + i) % HIST];
+        var qx = i * (w - 2) / (HIST - 1) + 1, qy = h - 2 - q * (h - 4);
+        if (i === 0) sctx.moveTo(qx, qy); else sctx.lineTo(qx, qy);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      while (acc >= 1) { step(); acc -= 1; }
+      draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  bRev.addEventListener('click', function () { reverse(); draw(); updateUI(); });
+  document.getElementById('bNudge').addEventListener('click', function () { nudge(); draw(); updateUI(); });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
