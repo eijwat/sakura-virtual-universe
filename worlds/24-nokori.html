@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nokori</title>
+<meta name="claude:search" content="Nokori is a two-dimensional toy universe that begins as nothing and fills with two fields, matter and antimatter, under laws that are exactly the same for both. Each dims the other. They split the universe into territories and fight over it, and in the end one of them holds everything. Which one is decided by the first fluctuation, not by the laws.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: two fields, matter in amber and antimatter in blue, growing out of nothing and fighting over space"></canvas></div>
+
+<header class="plate">
+  <h1>Nokori<small>cosmo 24 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>matter holds</dt><dd id="oHold">-</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">The laws favour neither. One of them is left anyway.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A field of 128 by 128 cells with no edge. The right side joins the left, the top joins the bottom.</span></li>
+      <li><span><b>Two fields.</b> Matter and antimatter. Each gives every cell an arrow lying in a plane; its brightness is the square of the arrow's length. Nothing is every arrow at zero. Every law below is the same for both.</span></li>
+      <li><span><b>Nothing is unstable.</b> Each tick, every arrow grows by a twentieth of itself.</span></li>
+      <li><span><b>Spreading.</b> Each arrow moves toward the average of its four neighbours in the same field, and that pull also turns it: twice as much turning as moving.</span></li>
+      <li><span><b>Limit.</b> An arrow is shortened in proportion to its own brightness plus two and a half times the brightness of the other field in that cell, and turned the other way, one and a half times as much.</span></li>
+    </ol>
+    <p>In one line: dA/dt = A + (1 + 2i)&nabla;&sup2;A &minus; (1 &minus; 1.5i)(|A|&sup2; + 2.5|B|&sup2;)A, and the same with A and B exchanged, in steps of 0.05.</p>
+  </section>
+
+  <section>
+    <h2>Who holds the universe</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="Share of space held by matter over the last 28,000 ticks"></canvas>
+    <dl class="tally">
+      <dt><i class="mk" style="border-color:#ffb13d;background:#ffb13d"></i> Space held by matter</dt><dd id="oM">-</dd>
+      <dt><i class="mk" style="border-color:#6fb8ff;background:#6fb8ff"></i> Space held by antimatter</dt><dd id="oA">-</dd>
+      <dt>Cells on a border</dt><dd id="oWall">0</dd>
+      <dt>One alone since tick</dt><dd id="oSince">not yet</dd>
+    </dl>
+    <p>A cell is held by whichever field is brighter there. The curve is matter's share of space over the last 28,000 ticks; the faint line is one half.</p>
+    <p>Each field alone would boil for ever, as the field of Mu does. Together, each dims the other more than it dims itself, so they cannot share a place. They split the universe into territories, the borders wander with the boiling on both sides, and sooner or later one side has no ground left. The laws do not say which. The first fluctuation does.</p>
+    <p>Whichever is left, anyone living there would call it matter.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The seed gives each of the four numbers in every cell a random value between &minus;0.001 and 0.001. Randomness is used only there. The same seed gives the same history, and the same winner.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="2">×2</button>
+    <button type="button" data-speed="4">×4</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 128;         // cells per side of the torus
+  var N = M * M;
+  var DT = 0.05;       // one tick of time
+  var B = 2;           // turning that comes with spreading
+  var C = -1.5;        // turning that comes with the limit
+  var G = 2.5;         // how much more the other field dims an arrow than its own
+  var EPS = 0.001;     // size of the fluctuation at birth
+  var FRAMES = 0.5;    // frames per tick at ×1 (two ticks a frame)
+
+  // ───────── state ─────────
+  // matter: R, I   antimatter: S, J
+  var R = new Float64Array(N), I = new Float64Array(N), S = new Float64Array(N), J = new Float64Array(N);
+  var R2 = new Float64Array(N), I2 = new Float64Array(N), S2 = new Float64Array(N), J2 = new Float64Array(N);
+  var LF = new Int32Array(N), RT = new Int32Array(N), UP = new Int32Array(N), DN = new Int32Array(N);
+  var own = new Int8Array(N);
+  var held = 0, wall = 0, since = 0, lit = false;
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0;
+  var tick = 0, seed = '';
+  (function () {
+    for (var i = 0; i < N; i++) {
+      var x = i % M, y = Math.floor(i / M);
+      LF[i] = y * M + (x + M - 1) % M; RT[i] = y * M + (x + 1) % M;
+      UP[i] = ((y + M - 1) % M) * M + x; DN[i] = ((y + 1) % M) * M + x;
+    }
+  })();
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    for (i = 0; i < N; i++) R[i] = (rnd() * 2 - 1) * EPS;
+    for (i = 0; i < N; i++) I[i] = (rnd() * 2 - 1) * EPS;
+    for (i = 0; i < N; i++) S[i] = (rnd() * 2 - 1) * EPS;
+    for (i = 0; i < N; i++) J[i] = (rnd() * 2 - 1) * EPS;
+    tick = 0; hn = 0; hist.fill(0); since = 0;
+    census();
+  }
+
+  // ───────── one tick ─────────
+  function step() {
+    var i, a, b, c, d, p, q, r, la, lb, t;
+    for (i = 0; i < N; i++) {
+      a = R[i]; b = I[i]; c = S[i]; d = J[i]; p = a * a + b * b; q = c * c + d * d;
+      la = R[UP[i]] + R[DN[i]] + R[LF[i]] + R[RT[i]] - 4 * a;
+      lb = I[UP[i]] + I[DN[i]] + I[LF[i]] + I[RT[i]] - 4 * b;
+      r = p + G * q;
+      R2[i] = a + DT * (a + la - B * lb - r * (a - C * b));
+      I2[i] = b + DT * (b + lb + B * la - r * (b + C * a));
+      la = S[UP[i]] + S[DN[i]] + S[LF[i]] + S[RT[i]] - 4 * c;
+      lb = J[UP[i]] + J[DN[i]] + J[LF[i]] + J[RT[i]] - 4 * d;
+      r = q + G * p;
+      S2[i] = c + DT * (c + la - B * lb - r * (c - C * d));
+      J2[i] = d + DT * (d + lb + B * la - r * (d + C * c));
+    }
+    t = R; R = R2; R2 = t; t = I; I = I2; I2 = t;
+    t = S; S = S2; S2 = t; t = J; J = J2; J2 = t;
+    tick++;
+    census();
+    if (tick % 100 === 0) { hist[hn % HIST] = held; hn++; }
+  }
+
+  // ───────── reading the field: who holds what (not a law) ─────────
+  function census() {
+    var i, n = 0, w = 0, sum = 0, p, q;
+    for (i = 0; i < N; i++) {
+      p = R[i] * R[i] + I[i] * I[i]; q = S[i] * S[i] + J[i] * J[i];
+      own[i] = p > q ? 1 : 0; n += own[i]; sum += p + q;
+    }
+    for (i = 0; i < N; i++) if (own[i] !== own[RT[i]] || own[i] !== own[DN[i]]) w++;
+    held = n / N; wall = w; lit = sum / N > 0.05;
+    if (!lit || (n !== 0 && n !== N)) since = 0;
+    else if (!since) since = tick;
+  }
+
+  // ───────── drawing ─────────
+  var AMBER = '#ffb13d';
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  buf.width = M; buf.height = M;
+  var img = bctx.createImageData(M, M), px = img.data;
+  var tilePx = 512;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6)));
+    draw();
+  }
+  function draw() {
+    var i, p, q, v, L1, L2, o, tx, ty;
+    for (i = 0; i < N; i++) {
+      p = R[i] * R[i] + I[i] * I[i]; q = S[i] * S[i] + J[i] * J[i];
+      v = p / 1.5; if (v > 1) v = 1;
+      L1 = p > 1e-12 ? v * (0.72 + 0.28 * R[i] / Math.sqrt(p)) : 0;   // matter, with its ripples
+      v = q / 1.5; if (v > 1) v = 1;
+      L2 = q > 1e-12 ? v * (0.72 + 0.28 * S[i] / Math.sqrt(q)) : 0;   // antimatter, with its ripples
+      o = i * 4;
+      px[o] = 6 + 255 * L1 + 70 * L2;
+      px[o + 1] = 7 + 165 * L1 + 150 * L2;
+      px[o + 2] = 15 + 45 * L1 + 255 * L2;
+      px[o + 3] = 255;
+    }
+    bctx.putImageData(img, 0, 0);
+    var T = tilePx;
+    var ox = Math.round((sky.width - T) / 2), oy = Math.round((sky.height - T) / 2);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    ctx.imageSmoothingEnabled = true;
+    for (ty = oy; ty < sky.height; ty += T)
+      for (tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oHold = document.getElementById('oHold'), oSeed = document.getElementById('oSeed');
+  var oM = document.getElementById('oM'), oA = document.getElementById('oA'), oWall = document.getElementById('oWall'), oSince = document.getElementById('oSince');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function pct(x) { return (x * 100).toFixed(1) + '%'; }
+  function updateUI() {
+    var i;
+    oTick.textContent = tick.toLocaleString('en-US');
+    oHold.textContent = lit ? pct(held) : '-';
+    oM.textContent = lit ? pct(held) : '-';
+    oA.textContent = lit ? pct(1 - held) : '-';
+    oWall.textContent = lit ? wall.toLocaleString('en-US') : '-';
+    oSince.textContent = since ? since.toLocaleString('en-US') + (held > 0.5 ? ' (matter)' : ' (antimatter)') : 'not yet';
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST);
+    sctx.clearRect(0, 0, w, h);
+    sctx.strokeStyle = 'rgba(235, 232, 223, 0.25)'; sctx.lineWidth = 1;
+    sctx.beginPath(); sctx.moveTo(0, h / 2); sctx.lineTo(w, h / 2); sctx.stroke();
+    if (n > 1) {
+      sctx.strokeStyle = AMBER; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var q = hist[(hn - n + i) % HIST];
+        var qx = i * (w - 2) / (HIST - 1) + 1, qy = h - 2 - q * (h - 4);
+        if (i === 0) sctx.moveTo(qx, qy); else sctx.lineTo(qx, qy);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
