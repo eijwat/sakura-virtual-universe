@@ -28,5 +28,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 20 | [Yodomi](worlds/20-yodomi.html) | One wave of light and a clock in every place: the brighter the light, the slower the time. With no law of attraction, the light gathers into lumps that hold themselves together, and ends as a sky of still stars. |
 | 21 | [Hotaru](worlds/21-hotaru.html) | Yodomi's light and clocks, with one more law: where light stays, heat builds and numbs the clock to light. Lumps still gather, but none can stay where it is: they kindle, wander, fade and kindle elsewhere. |
 | 22 | [Awase](worlds/22-awase.html) | Kagami with a second mirror. The kinds present at a place set how strongly one kind is drawn to another, and the commonest kind there sets which share is read. |
+| 23 | [Mu](worlds/23-mu.html) | A universe that begins as nothing, but for a tiny fluctuation. The field swells, lights up and breaks into turbulence; where it twists round a point there is matter or antimatter, born and dying in pairs without end. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
