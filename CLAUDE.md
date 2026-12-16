@@ -58,7 +58,7 @@
 | 22 | Awase / 合わせ（あわせ） | `worlds/22-awase.html` | https://claude.ai/artifact/9QHKqzxC7Dc7FQdiRscYLq （slug `440946cd-857f-4f69-9148-c1d0bb49f0b2`） | v1: 動いた。「いままでで最も安定して多様性の大きな世界です」（ユーザー、2026-12-16） |
 | 23 | Mu / 無（む） | `worlds/23-mu.html` | https://claude.ai/artifact/SFSeXqpRq25h43uUYZE3pd （slug `cc78af53-63f9-449d-aedf-da474bde243a`） | v1: 動いた。「あるいみシュールですね。物質が勝てない」（ユーザー、2026-12-16） |
 | 24 | Nokori / 残り（のこり） | `worlds/24-nokori.html` | https://claude.ai/artifact/9hkcP3tFdi9F9FEEuMURFA （slug `4679bc56-c6a1-45f2-ac9a-909579508a4d`） | v1: 動いた。「面白いです。１回目は物質が勝ちました」（ユーザー、2026-12-16） |
-| 25 | Modori / 戻り（もどり） | `worlds/25-modori.html` | https://claude.ai/artifact/4SjC3YqGiEhyCaotA6WgEC （slug `1be302d0-9d5a-4ece-9c09-e6f190fa2eb1`） | v1: ブラウザでは未確認 |
+| 25 | Modori / 戻り（もどり） | `worlds/25-modori.html` | https://claude.ai/artifact/4SjC3YqGiEhyCaotA6WgEC （slug `1be302d0-9d5a-4ece-9c09-e6f190fa2eb1`） | v1: 動いた。「面白いです！」（ユーザー、2026-12-16） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -798,4 +798,4 @@ Omokage に続いて、外（見る人）が歴史に手を出せる宇宙。「
 - 間隔を詰めた誕生（S0=0.6〜0.8）は最初から爆発する。S0=1 は縮んでからはじける。
 - **最後は気体**: 塊は蒸発し続け、行き着く先は一様な気体と小さな塊の見込み。「創発」よりも「時間の矢」を見せる宇宙。法則はどちら向きの時間も区別しない。乱雑さが誕生から両側へ増えるのは、誕生が整いすぎているから。
 - Nudge のあと戻れなくなるまでの刻数は測っていない（ページの「数百刻」は見込み）。
-- ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-16）**: 動いた。「面白いです！」。逆転で元に戻ったか、Nudge でどうなったかは聞いていない。
