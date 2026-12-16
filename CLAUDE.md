@@ -56,7 +56,7 @@
 | 20 | Yodomi / 淀み（よどみ） | `worlds/20-yodomi.html` | https://claude.ai/artifact/HhRnjqjqCCLx6SEZzv7UZY （slug `87373ef1-b281-4779-94a8-85a57b405b8b`） | v1: 動いた。「あまり変化のおこらない宇宙になっております」（ユーザー、2026-12-16） |
 | 21 | Hotaru / 蛍（ほたる） | `worlds/21-hotaru.html` | https://claude.ai/artifact/5CSy4DQ6Dn2FJg8UXK21nJ （slug `21fdbd0f-7791-4154-93e2-cc804366fb8b`） | v1: 動いた。「変化が大きくなりました。これは生命の世界に近いのかもしれません」（ユーザー、2026-12-16） |
 | 22 | Awase / 合わせ（あわせ） | `worlds/22-awase.html` | https://claude.ai/artifact/9QHKqzxC7Dc7FQdiRscYLq （slug `440946cd-857f-4f69-9148-c1d0bb49f0b2`） | v1: 動いた。「いままでで最も安定して多様性の大きな世界です」（ユーザー、2026-12-16） |
-| 23 | Mu / 無（む） | `worlds/23-mu.html` | https://claude.ai/artifact/SFSeXqpRq25h43uUYZE3pd （slug `cc78af53-63f9-449d-aedf-da474bde243a`） | v1: ブラウザでは未確認 |
+| 23 | Mu / 無（む） | `worlds/23-mu.html` | https://claude.ai/artifact/SFSeXqpRq25h43uUYZE3pd （slug `cc78af53-63f9-449d-aedf-da474bde243a`） | v1: 動いた。「あるいみシュールですね。物質が勝てない」（ユーザー、2026-12-16） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -737,4 +737,4 @@ Yodomi が止まるのを見て Claude が二案（塊が燃え尽きる／Kagam
 - **Mu は冷えない**: 膨張も冷却もなく、対が生まれては消える沸騰がずっと続く。ビッグバンの「始まり」はあるが「その後の歴史」（冷えて物質が残る）はない。物質と反物質の数は必ず等しく、物質だけが残る仕組みはない。統計的には定常（対の数は一定の幅で揺れるだけ）。
 - C=−1.0 では対が少ない（M=64 で 4〜9 対）。B=1, C=−2 では 14〜19 対。
 - DT=0.05 は前進差分が安定する上限（2/(8(1+B²))）。
-- ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-16）**: 動いた。「あるいみシュールですね。物質が勝てない」。
