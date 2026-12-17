@@ -31,5 +31,8 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 23 | [Mu](worlds/23-mu.html) | A universe that begins as nothing, but for a tiny fluctuation. The field swells, lights up and breaks into turbulence; where it twists round a point there is matter or antimatter, born and dying in pairs without end. |
 | 24 | [Nokori](worlds/24-nokori.html) | Out of nothing come two fields, matter and antimatter, under the same laws. Each dims the other; they fight over space until one holds everything. Which one is decided by the first fluctuation. |
 | 25 | [Modori](worlds/25-modori.html) | A universe whose time can be turned round. Whole-number arithmetic loses nothing, so reversing time carries every particle back, exactly, to the tidy block it was born as. Nudge one particle by the smallest step and the way home is lost. |
+| 26 | [Nagori](worlds/26-nagori.html) | Awase with a memory. Each particle obeys a slowly fading memory of the kinds it has had around it, and carries that law along as it moves. |
+| 27 | [Madoromi](worlds/27-madoromi.html) | Awase with no common clock. The more neighbours a particle has, the slower its own clock runs: crowds doze, lone particles hurry. |
+| 28 | [Yae](worlds/28-yae.html) | Awase with eight kinds. A particle in a crowd becomes the kind rarest around it, so whatever a place lacks is made there. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
