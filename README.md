@@ -37,5 +37,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 29 | [Mebae](worlds/29-mebae.html) | Identical particles with one rule: turn toward the side with more neighbours, step forward. Out of an even soup a first cell forms, grows and divides. |
 | 30 | [Keifu](worlds/30-keifu.html) | Mebae with inheritance. A particle that joins a cell takes the cell's turning angle, slightly miscopied; cells hand it to their daughters, and families drift apart. |
 | 31 | [Meguri](worlds/31-meguri.html) | Keifu with a fever. The crowded core of a cell is thrown back into the soup, so cells must keep feeding, some die, and new ones are born. |
+| 32 | [Sasurai](worlds/32-sasurai.html) | Meguri with a recoil. A particle thrown out of a cell pushes its neighbours the other way, so a cell moves by what it throws away, and wanders. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
