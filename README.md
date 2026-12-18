@@ -34,5 +34,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 26 | [Nagori](worlds/26-nagori.html) | Awase with a memory. Each particle obeys a slowly fading memory of the kinds it has had around it, and carries that law along as it moves. |
 | 27 | [Madoromi](worlds/27-madoromi.html) | Awase with no common clock. The more neighbours a particle has, the slower its own clock runs: crowds doze, lone particles hurry. |
 | 28 | [Yae](worlds/28-yae.html) | Awase with eight kinds. A particle in a crowd becomes the kind rarest around it, so whatever a place lacks is made there. |
+| 29 | [Mebae](worlds/29-mebae.html) | Identical particles with one rule: turn toward the side with more neighbours, step forward. Out of an even soup a first cell forms, grows and divides. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
