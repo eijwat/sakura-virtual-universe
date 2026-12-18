@@ -59,9 +59,9 @@
 | 23 | Mu / 無（む） | `worlds/23-mu.html` | https://claude.ai/artifact/SFSeXqpRq25h43uUYZE3pd （slug `cc78af53-63f9-449d-aedf-da474bde243a`） | v1: 動いた。「あるいみシュールですね。物質が勝てない」（ユーザー、2026-12-16） |
 | 24 | Nokori / 残り（のこり） | `worlds/24-nokori.html` | https://claude.ai/artifact/9hkcP3tFdi9F9FEEuMURFA （slug `4679bc56-c6a1-45f2-ac9a-909579508a4d`） | v1: 動いた。「面白いです。１回目は物質が勝ちました」（ユーザー、2026-12-16） |
 | 25 | Modori / 戻り（もどり） | `worlds/25-modori.html` | https://claude.ai/artifact/4SjC3YqGiEhyCaotA6WgEC （slug `1be302d0-9d5a-4ece-9c09-e6f190fa2eb1`） | v1: 動いた。「面白いです！」（ユーザー、2026-12-16） |
-| 26 | Nagori / 名残（なごり） | `worlds/26-nagori.html` | https://claude.ai/artifact/35GXgdSgCcYvTbVsZqrygw （slug `10cad28f-53e9-4c30-925d-c01a93eff214`） | v1: まだ見てもらっていない |
-| 27 | Madoromi / 微睡み（まどろみ） | `worlds/27-madoromi.html` | https://claude.ai/artifact/Eh734r8zXFBQjKw5pGJMTd （slug `6ee045e1-269f-49f6-b2da-37d265f837d0`） | v1: まだ見てもらっていない |
-| 28 | Yae / 八重（やえ） | `worlds/28-yae.html` | https://claude.ai/artifact/3ja1738V7wVEEkbL99LpNf （slug `1623da8e-9a86-4890-9ba4-64be9da221bc`） | v1: まだ見てもらっていない |
+| 26 | Nagori / 名残（なごり） | `worlds/26-nagori.html` | https://claude.ai/artifact/35GXgdSgCcYvTbVsZqrygw （slug `10cad28f-53e9-4c30-925d-c01a93eff214`） | v1: 動いた。「Awase系はいいですね。どれも安定しつつ変化し続けます。ただ、とんでもない創発が起こらず安定しています」（ユーザー、2026-12-18、26〜28 の三つについて） |
+| 27 | Madoromi / 微睡み（まどろみ） | `worlds/27-madoromi.html` | https://claude.ai/artifact/Eh734r8zXFBQjKw5pGJMTd （slug `6ee045e1-269f-49f6-b2da-37d265f837d0`） | v1: 動いた。「Awase系はいいですね。どれも安定しつつ変化し続けます。ただ、とんでもない創発が起こらず安定しています」（ユーザー、2026-12-18、26〜28 の三つについて） |
+| 28 | Yae / 八重（やえ） | `worlds/28-yae.html` | https://claude.ai/artifact/3ja1738V7wVEEkbL99LpNf （slug `1623da8e-9a86-4890-9ba4-64be9da221bc`） | v1: 動いた。「Awase系はいいですね。どれも安定しつつ変化し続けます。ただ、とんでもない創発が起こらず安定しています」（ユーザー、2026-12-18、26〜28 の三つについて） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -836,3 +836,4 @@ Omokage に続いて、外（見る人）が歴史に手を出せる宇宙。「
 - 同じ条件の Awase（種子 1）: 速さ 0.03〜0.27、入れ替わり 0.46〜0.59、same 0.34〜0.39/0.17〜0.18。
 - ほかに K=8 だけ（変成は次の種）、TR=1 だけ（6 種）も回した。どちらも止まらない。TR=1 の 6 種は 6000 刻前後で変成がほぼ止まる時期があった（1000 刻に 2 回）が、また動いた。
 - **見た目の違いは試作では分からない。** 測ったのは数字だけで、領域の形や動きの質は本体を見てもらうしかない。本体の大きさ（W=200, N=2400）では試作していない。ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-18）**: 三つとも動いた。「Awase系はいいですね。どれも安定しつつ変化し続けます。ただ、とんでもない創発が起こらず安定しています。もっと創発が起こりそうな宇宙はできないかな」。試作の数字（Awase と大差なし）どおり。Kagami 系は「安定して変わり続ける」が、質の違う出来事（何かが生まれる・増える）は起きない。
