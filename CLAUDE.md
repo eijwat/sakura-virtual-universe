@@ -21,8 +21,9 @@
 - push はデプロイ鍵で行う。秘密鍵は `~/.ssh/universes_deploy`、リモートは SSH の URL、このフォルダの git 設定 `core.sshCommand` で鍵を指定済み。`git push origin main` でそのまま通る。`gh` はない。
 - push 後 1〜2 分で Pages に反映される。反映は `curl` で一覧ページと各宇宙が 200 を返すかで確かめる。
 
-## 次にやること（2026-12-13 の終わり時点）
+## 次にやること（2026-12-18 の終わり時点）
 
+- **来週からは初心に戻って宇宙をつくる**（ユーザーの指示、2026-12-18）。「最初は宇宙を創ろうと始めたのに知らない間に生き物をつくっていましたね（笑）」。29〜32 の Mebae 系（細胞・遺伝・死・移動）はここで一区切り。次は生き物ではなく、宇宙そのもの（空間・時間・物質・力・始まり）を主題にする。これまでの宇宙寄りの作品は 03 Tsudoi、05 Super Tsudoi、06 Oboro、07 Musubi、08 Yadori、20 Yodomi、23 Mu、24 Nokori、25 Modori。
 - 次の宇宙の案は急いで作らず、**もっと考えておく**（ユーザーの指示、2026-12-13）。次回は案を持ち寄るところから。
 - 2026-12-13 に 06 Oboro、07 Musubi、08 Yadori、09 Tsuzuri を追加。2026-12-14 に 10 Kizuna、11 Shizuku、12 Hirameki、13 Wadachi、14 Omokage を追加。2026-12-15 に Omokage を v2 に改訂、15 Koma、16 Shirokuro、17 Kagami、18 Ishi、19 Nagare を追加。2026-12-16 に 20 Yodomi、21 Hotaru、22 Awase、23 Mu、24 Nokori、25 Modori を追加。2026-12-17 に 26 Nagori、27 Madoromi、28 Yae を追加（Kagami 系の変種三つ）。2026-12-18 に 29 Mebae、30 Keifu、31 Meguri、32 Sasurai を追加。
 - 案（Claude）: 核を置かず、量子どうしが引き合って自分たちで束になる Oboro 寄りの宇宙。ユーザーは Oboro の「ときおり起こる創発」を高く評価している。
