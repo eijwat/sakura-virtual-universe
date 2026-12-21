@@ -40,5 +40,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 32 | [Sasurai](worlds/32-sasurai.html) | Meguri with a recoil. A particle thrown out of a cell pushes its neighbours the other way, so a cell moves by what it throws away, and wanders. |
 | 33 | [Kodama](worlds/33-kodama.html) | Charges and light. No charge feels another directly; every push travels through a field at a fixed speed and arrives late. |
 | 34 | [Sazanami](worlds/34-sazanami.html) | Particles that walk on the waves they make. They act on each other only through the surface, late; a gas gathers into bands and then streams one way. |
+| 35 | [Ori](worlds/35-ori.html) | No space, only points and which points are tied to which. Links flip; kinks in the web fly like particles and reweave the world. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.

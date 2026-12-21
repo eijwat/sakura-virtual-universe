@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ori</title>
+<meta name="claude:search" content="Ori is a toy universe with no space in it: 900 points that have no positions, only links to one another. A link can be untied and retied between the two points it faces. Kinks in the web fly through it like particles, and reweave it as they go.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: a web of points and links with no positions, in which kinks travel and reweave the web"></canvas></div>
+
+<header class="plate">
+  <h1>Ori<small>cosmo 35 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>kinks</dt><dd id="oPairs">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">There is no space here. Only points, and which points are tied to which.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Points.</b> 900 points. A point has no place. It has no coordinates and stands nowhere. All it has is links to other points.</span></li>
+      <li><span><b>Links.</b> 2,700 links. Every link is a side of exactly two triangles of links, so the web closes on itself like the skin of a ring. Far and near mean only this: how many links you must walk.</span></li>
+      <li><span><b>Flip.</b> A link joins two points and faces two others, one across each of its triangles. It can be untied and retied between the two it faces. Nothing else ever happens.</span></li>
+      <li><span><b>When.</b> A link flips when the two points it joins have, together, exactly two more links than the two points it faces.</span></li>
+      <li><span><b>Rest.</b> A link that has flipped rests for 3 ticks. A point takes part in one flip a tick at most; where two flips want the same point, the link that has rested longer goes first.</span></li>
+    </ol>
+    <p>A link never flips if the two points it faces are already tied, or if it would leave a point with fewer than three links.</p>
+    <p>Law 4 is a conservation law in disguise. Count, for every point, how far its number of links is from six, and square it. The flips that law 4 allows are exactly those that leave the sum unchanged. Crookedness can move. It cannot be made or unmade.</p>
+  </section>
+
+  <section>
+    <h2>Kinks and the width of the world</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="Mean distance from one point to all others, in links, over the last 14,000 ticks"></canvas>
+    <dl class="tally">
+      <dt><i class="mk" style="border-color:#6fb8ff;background:#6fb8ff"></i> Points with five links</dt><dd id="oFive">0</dd>
+      <dt><i class="mk" style="border-color:#ffb13d;background:#ffb13d"></i> Points with seven links</dt><dd id="oSeven">0</dd>
+      <dt>Points with four, or eight or more</dt><dd id="oOther">0</dd>
+      <dt>Crookedness (never changes)</dt><dd id="oEn">0</dd>
+      <dt>Flips this tick</dt><dd id="oNow">0</dd>
+      <dt>Flips so far</dt><dd id="oAll">0</dd>
+      <dt>Links never yet flipped</dt><dd id="oNever">0</dd>
+      <dt>Farthest point from point 0</dt><dd id="oEcc">0</dd>
+      <dt>Mean distance from point 0</dt><dd id="oMean">0</dd>
+    </dl>
+    <p>A point with six links is flat web. A five beside a seven is a kink. Law 4 lets a kink do one thing: hop to the next pair of points, and then, because the link behind it is resting, hop on again. So a kink flies straight, one link a tick, and where it has passed the web is whole again but tied differently. Kinks are the only matter here, and they are made of nothing but the way the web is tied.</p>
+    <p>Distances are counted in links, from point 0, every 50 ticks. The curve is the mean distance over the last 14,000 ticks, drawn between 8 and 20 links. It moves because the kinks keep retying the world.</p>
+    <p>In the tests (seeds 1, 2 and 3, 30,000 ticks each) nothing ever stopped: about 6 or 7 flips a tick throughout, almost every link flipped again within any 3,000 ticks, and the mean distance from point 0 wandered between 10 and 17 links. Now and then two kinks merged into a point with four or eight links, and later came apart.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The web starts flat: every point has six links, and nothing can happen. Then the seed picks 16 links and flips them. Each flip tears a pair of kinks out of the flat web, and they fly apart. Randomness is used only there. The same seed gives the same history.</p>
+    <p>The picture is ours, not the universe's. Points have no positions, so we draw each one at the average of the points it is tied to, and let the drawing settle. Amber lines are links that have just flipped. The pattern repeats across the screen because the web has no edge.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="4">×4</button>
+    <button type="button" data-speed="16">×16</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var L = 30;          // the flat web at birth is L by L points
+  var N = L * L;       // points
+  var HN = 6 * N;      // half-links (three to a triangle, 2N triangles)
+  var E = 3 * N;       // links
+  var SEEDS = 16;      // links flipped at birth
+  var RF = 3;          // ticks a flipped link rests
+  var DV = -2;         // law 4: (links of the two it faces) - (links of the two it joins)
+  var SWEEPS = 4;      // drawing only: settling sweeps per frame
+  var OM = 1.5;        // drawing only: over-relaxation
+  var EVERY = 50;      // ticks between measurements of distance
+  var FRAMES = 6;      // frames per tick at ×1
+
+  // ───────── state ─────────
+  // the web, as half-links: ORG = point it leaves, NX = next around its triangle, TW = the same link the other way
+  var ORG = new Int32Array(HN), NX = new Int32Array(HN), TW = new Int32Array(HN);
+  var VHE = new Int32Array(N), DEG = new Int32Array(N), MARK = new Int32Array(N);
+  var EDG = new Int32Array(E), LAST = new Int32Array(HN);
+  // drawing only: where we choose to put each point, and how each half-link winds round the tile
+  var PX = new Float64Array(N), PY = new Float64Array(N), WX = new Int32Array(HN), WY = new Int32Array(HN);
+  var DIST = new Int32Array(N), QUE = new Int32Array(N);
+  var five = 0, seven = 0, other = 0, energy = 0, flipsNow = 0, flipsAll = 0, never = 0, ecc = 0, meanD = 0;
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0;
+  var tick = 0, seed = '';
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function vid(x, y) { return ((y + L) % L) * L + ((x + L) % L); }
+  function adj(c, d) {
+    var h = VHE[c], h0 = h;
+    do { if (ORG[NX[h]] === d) return true; h = NX[TW[h]]; } while (h !== h0);
+    return false;
+  }
+  function can(a, b, c, d) { return DEG[a] > 3 && DEG[b] > 3 && c !== d && !adj(c, d); }
+  function flip(e) {
+    var t = TW[e], en = NX[e], ep = NX[en], tn = NX[t], tp = NX[tn];
+    var a = ORG[e], b = ORG[t], c = ORG[ep], d = ORG[tp];
+    if (VHE[a] === e) VHE[a] = tn;
+    if (VHE[b] === t) VHE[b] = en;
+    var nx = WX[tp] + WX[en], ny = WY[tp] + WY[en];
+    WX[e] = nx; WY[e] = ny; WX[t] = -nx; WY[t] = -ny;
+    ORG[e] = d; ORG[t] = c;
+    NX[e] = ep; NX[ep] = tn; NX[tn] = e;
+    NX[t] = tp; NX[tp] = en; NX[en] = t;
+    DEG[a]--; DEG[b]--; DEG[c]++; DEG[d]++;
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), x, y, q, k, b = 0, e, n = 0, i, a, c, d, t, dx, dy;
+    var tri = [0, 0, 0], key = {};
+    for (y = 0; y < L; y++)
+      for (x = 0; x < L; x++)
+        for (q = 0; q < 2; q++) {
+          tri[0] = vid(x, y); tri[1] = q ? vid(x + 1, y + 1) : vid(x + 1, y); tri[2] = q ? vid(x, y + 1) : vid(x + 1, y + 1);
+          for (k = 0; k < 3; k++) {
+            ORG[b + k] = tri[k]; NX[b + k] = b + (k + 1) % 3;
+            key[tri[k] * N + tri[(k + 1) % 3]] = b + k; VHE[tri[k]] = b + k;
+            dx = (tri[(k + 1) % 3] % L) - (tri[k] % L); dy = Math.floor(tri[(k + 1) % 3] / L) - Math.floor(tri[k] / L);
+            WX[b + k] = dx < -1 ? 1 : (dx > 1 ? -1 : 0); WY[b + k] = dy < -1 ? 1 : (dy > 1 ? -1 : 0);
+          }
+          b += 3;
+        }
+    for (e = 0; e < HN; e++) TW[e] = key[ORG[NX[e]] * N + ORG[e]];
+    for (e = 0; e < HN; e++) if (e < TW[e]) EDG[n++] = e;
+    for (i = 0; i < N; i++) { DEG[i] = 6; MARK[i] = 0; PX[i] = i % L; PY[i] = Math.floor(i / L); }
+    LAST.fill(-1000000000);
+    for (i = 0; i < SEEDS; i++)
+      for (;;) {
+        e = EDG[Math.floor(rnd() * E)]; t = TW[e];
+        a = ORG[e]; b = ORG[t]; c = ORG[NX[NX[e]]]; d = ORG[NX[NX[t]]];
+        if (can(a, b, c, d)) { flip(e); break; }
+      }
+    tick = 0; hn = 0; hist.fill(0); flipsNow = 0; flipsAll = 0;
+    census(); measure();
+  }
+
+  // ───────── one tick ─────────
+  var cs = [];
+  function older(p, q) { return (LAST[p] - LAST[q]) || (p - q); }
+  function step() {
+    var i, e, t, a, b, c, d, n;
+    tick++;
+    cs.length = 0;
+    for (i = 0; i < E; i++) {
+      e = EDG[i];
+      if (tick - LAST[e] <= RF) continue;
+      t = TW[e]; a = ORG[e]; b = ORG[t]; c = ORG[NX[NX[e]]]; d = ORG[NX[NX[t]]];
+      if (DEG[c] + DEG[d] - DEG[a] - DEG[b] !== DV) continue;
+      if (can(a, b, c, d)) cs.push(e);
+    }
+    cs.sort(older);
+    n = 0;
+    for (i = 0; i < cs.length; i++) {
+      e = cs[i]; t = TW[e]; a = ORG[e]; b = ORG[t]; c = ORG[NX[NX[e]]]; d = ORG[NX[NX[t]]];
+      if (MARK[a] === tick || MARK[b] === tick || MARK[c] === tick || MARK[d] === tick) continue;
+      flip(e); LAST[e] = tick; n++;
+      MARK[a] = MARK[b] = MARK[c] = MARK[d] = tick;
+    }
+    flipsNow = n; flipsAll += n;
+    if (tick % EVERY === 0) { measure(); hist[hn % HIST] = meanD; hn++; }
+  }
+
+  // ───────── reading the universe (not a law) ─────────
+  function census() {
+    var i, k;
+    five = 0; seven = 0; other = 0; energy = 0; never = 0;
+    for (i = 0; i < N; i++) {
+      k = DEG[i];
+      if (k === 5) five++; else if (k === 7) seven++; else if (k !== 6) other++;
+      energy += (k - 6) * (k - 6);
+    }
+    for (i = 0; i < E; i++) if (LAST[EDG[i]] < 0) never++;
+  }
+  function measure() {
+    var head = 0, tail = 0, v, w, h, h0, tot = 0;
+    DIST.fill(-1); DIST[0] = 0; QUE[tail++] = 0; ecc = 0;
+    while (head < tail) {
+      v = QUE[head++]; h = VHE[v]; h0 = h;
+      do {
+        w = ORG[TW[h]];
+        if (DIST[w] < 0) { DIST[w] = DIST[v] + 1; tot += DIST[w]; ecc = DIST[w]; QUE[tail++] = w; }
+        h = NX[TW[h]];
+      } while (h !== h0);
+    }
+    meanD = tot / (N - 1);
+  }
+  // drawing only: move each point toward the average of the points it is tied to
+  function relax(k) {
+    var v, h, h0, w, sx, sy, n;
+    while (k-- > 0)
+      for (v = 0; v < N; v++) {
+        h = VHE[v]; h0 = h; sx = 0; sy = 0; n = 0;
+        do { w = ORG[TW[h]]; sx += PX[w] + WX[h] * L; sy += PY[w] + WY[h] * L; n++; h = NX[TW[h]]; } while (h !== h0);
+        PX[v] += OM * (sx / n - PX[v]); PY[v] += OM * (sy / n - PY[v]);
+      }
+  }
+
+  // ───────── drawing ─────────
+  var AMBER = '#ffb13d', BLUE = '#6fb8ff', WHITE = '#f4f1e8';
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var tilePx = 512;
+  var SX = new Float32Array(N), SY = new Float32Array(N);
+  var R3 = 0.8660254037844386;   // drawing only: the flat web is drawn with equal-sided triangles
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(96, Math.round(Math.max(lo, hi2 * 0.6) * 0.8));
+    draw();
+  }
+  function tracePaths(group) {
+    // group 0: quiet links, 1..3: flipped a short, longer, long while ago
+    var i, e, a, age, g, x0, y0, dx, dy, c = tilePx / L;
+    ctx.beginPath();
+    for (i = 0; i < E; i++) {
+      e = EDG[i]; age = tick - LAST[e];
+      g = age < 5 ? 1 : (age < 14 ? 2 : (age < 40 ? 3 : 0));
+      if (g !== group) continue;
+      a = ORG[e];
+      dx = PX[ORG[TW[e]]] + WX[e] * L - PX[a]; dy = PY[ORG[TW[e]]] + WY[e] * L - PY[a];
+      x0 = SX[a]; y0 = SY[a];
+      ctx.moveTo(x0, y0); ctx.lineTo(x0 + (dx - 0.5 * dy) * c, y0 + dy * R3 * c);
+    }
+  }
+  function draw() {
+    var i, u, v, k, tx, ty, g, m, nI, nJ, I, J, c = tilePx / L, T = tilePx, Th = T * R3;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#06070f';
+    ctx.fillRect(0, 0, sky.width, sky.height);
+    for (i = 0; i < N; i++) {
+      u = PX[i]; v = PY[i]; u -= Math.floor(u / L) * L; v -= Math.floor(v / L) * L;
+      SX[i] = (u - 0.5 * v) * c; SY[i] = v * R3 * c;
+    }
+    var ox = (sky.width - 0.5 * T) / 2, oy = (sky.height - Th) / 2;
+    nJ = Math.ceil(sky.height / Th / 2) + 1;
+    nI = Math.ceil(sky.width / T / 2) + 2 + Math.ceil(nJ / 2);
+    var styles = ['rgba(150,170,215,0.30)', 'rgba(255,177,61,1)', 'rgba(255,177,61,0.62)', 'rgba(255,177,61,0.30)'];
+    var widths = [1, 2.4, 1.8, 1.3];
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (g = 0; g < 4; g++) {
+      ctx.strokeStyle = styles[g]; ctx.lineWidth = widths[g] * dpr * (g ? 1 : 0.8);
+      for (J = -nJ; J <= nJ; J++) {
+        ty = oy + J * Th;
+        if (ty > sky.height + Th * 0.2 || ty + Th < -Th * 0.2) continue;
+        for (I = -nI; I <= nI; I++) {
+          tx = ox + I * T - J * T * 0.5;
+          if (tx - 0.5 * T > sky.width + T * 0.2 || tx + T < -T * 0.2) continue;
+          ctx.setTransform(1, 0, 0, 1, tx, ty);
+          tracePaths(g);
+          ctx.stroke();
+        }
+      }
+    }
+    // points that are not flat: blue has too few links, amber too many
+    for (m = 0; m < 2; m++) {
+      ctx.fillStyle = m ? AMBER : BLUE;
+      for (J = -nJ; J <= nJ; J++) {
+        ty = oy + J * Th;
+        if (ty > sky.height + Th * 0.2 || ty + Th < -Th * 0.2) continue;
+        for (I = -nI; I <= nI; I++) {
+          tx = ox + I * T - J * T * 0.5;
+          if (tx - 0.5 * T > sky.width + T * 0.2 || tx + T < -T * 0.2) continue;
+          ctx.setTransform(1, 0, 0, 1, tx, ty);
+          ctx.beginPath();
+          for (i = 0; i < N; i++) {
+            k = DEG[i];
+            if (k === 6 || (m ? k < 6 : k > 6)) continue;
+            g = Math.max(2.2, c * 0.16) * (k === 5 || k === 7 ? 1 : 1.7);
+            ctx.moveTo(SX[i] + g, SY[i]); ctx.arc(SX[i], SY[i], g, 0, 6.283185307179586);
+          }
+          ctx.fill();
+        }
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oPairs = document.getElementById('oPairs'), oSeed = document.getElementById('oSeed');
+  var oFive = document.getElementById('oFive'), oSeven = document.getElementById('oSeven'), oOther = document.getElementById('oOther');
+  var oEn = document.getElementById('oEn'), oNow = document.getElementById('oNow'), oAll = document.getElementById('oAll');
+  var oNever = document.getElementById('oNever'), oEcc = document.getElementById('oEcc'), oMean = document.getElementById('oMean');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function updateUI() {
+    var i;
+    census();
+    oTick.textContent = tick.toLocaleString('en-US');
+    oPairs.textContent = String(five + seven + other);
+    oFive.textContent = String(five);
+    oSeven.textContent = String(seven);
+    oOther.textContent = String(other);
+    oEn.textContent = String(energy);
+    oNow.textContent = String(flipsNow);
+    oAll.textContent = flipsAll.toLocaleString('en-US');
+    oNever.textContent = never.toLocaleString('en-US');
+    oEcc.textContent = ecc + ' links';
+    oMean.textContent = meanD.toFixed(2) + ' links';
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST);
+    sctx.clearRect(0, 0, w, h);
+    if (n > 1) {
+      sctx.strokeStyle = WHITE; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var q = (hist[(hn - n + i) % HIST] - 8) / 12; if (q > 1) q = 1; if (q < 0) q = 0;
+        var qx = i * (w - 2) / (HIST - 1) + 1, qy = h - 2 - q * (h - 4);
+        if (i === 0) sctx.moveTo(qx, qy); else sctx.lineTo(qx, qy);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      while (acc >= 1) { step(); acc -= 1; }
+      if (++frame % 10 === 0) updateUI();
+    }
+    relax(SWEEPS);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
