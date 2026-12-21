@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sazanami</title>
+<meta name="claude:search" content="Sazanami is a small two-dimensional toy universe of particles that walk on the waves they make. Each particle strikes a surface every eight ticks and is pushed by the slope it finds there, which is the echo of its own past strikes and of everyone else's. A particle alone on its own ripple cannot stand still. Together they begin as a gas, gather into bands, and at some moment the whole universe starts to stream one way.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: particles walking on a surface of ripples that they themselves make"></canvas></div>
+
+<header class="plate">
+  <h1>Sazanami<small>cosmo 34 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>bands</dt><dd id="oPairs">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Each particle walks on the echo of its own footsteps, and of everyone else's.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A surface of 64 by 64 cells with no edge. The right side joins the left, the top joins the bottom. It is a small universe: a ripple can go all the way round and come back.</span></li>
+      <li><span><b>Surface.</b> Every cell has a height. Heights spread as waves at half a cell a tick, are drawn weakly back toward zero, and fade by a hundredth of their motion each tick.</span></li>
+      <li><span><b>Particles.</b> 40 particles of two kinds, 20 of each. Each has a place, a velocity, and a clock that strikes every 8 ticks. The clocks are not in step.</span></li>
+      <li><span><b>Striking.</b> When its clock strikes, a particle hits the surface where it stands. One kind pushes it down, the other pushes it up.</span></li>
+      <li><span><b>Slope.</b> At that same moment, just before it hits, the particle is pushed by the slope under it: the kind that pushes down slides downhill, the kind that pushes up slides uphill. Between strikes it feels nothing.</span></li>
+      <li><span><b>Motion.</b> Each tick a particle loses a twentieth of its velocity, and it never moves faster than 0.4 cells a tick, four fifths of the speed of the waves.</span></li>
+    </ol>
+    <p>No law makes one particle act on another. Whatever they do to each other, they do through the surface, and it arrives late.</p>
+  </section>
+
+  <section>
+    <h2>Bands and the stream</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="How far the particles agree on a direction, over the last 5,600 ticks"></canvas>
+    <dl class="tally">
+      <dt><i class="mk" style="border-color:#ffb13d;background:#ffb13d"></i> Pushes down, slides downhill</dt><dd>20</dd>
+      <dt><i class="mk" style="border-color:#6fb8ff;background:#6fb8ff"></i> Pushes up, slides uphill</dt><dd>20</dd>
+      <dt>Bands now</dt><dd id="oBands">0</dd>
+      <dt>Largest band</dt><dd id="oTop">0</dd>
+      <dt>Particles walking alone</dt><dd id="oAlone">0</dd>
+      <dt>Agreement on a direction</dt><dd id="oPol">0</dd>
+      <dt>Median speed</dt><dd id="oSpd">0</dd>
+    </dl>
+    <p>A band is a reading, not a law: particles linked by gaps of less than 3 cells. Agreement is the length of the average velocity divided by the average speed: near 0 when everyone goes their own way, 1 when all go the same way. The curve is agreement over the last 5,600 ticks.</p>
+    <p>Nothing drives a particle but its own clock. Yet it does not stand still: in the tests a single particle, alone in the universe, drifted off along its own ripples, slowly. Together they run.</p>
+    <p>In the tests, the universe began as a gas of lone walkers, gathered into bands within a few thousand ticks, and at some moment between tick 4,000 and tick 12,000 nearly everything turned to stream one way. The bands kept forming and breaking inside the stream.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The seed chooses each particle's place, the moment its clock first strikes, and a first velocity too small to see. The surface starts flat. Randomness is used only there. The same seed gives the same history.</p>
+    <p>Light on the screen is height: pale where the surface is raised, violet where it is pressed down.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="4">×4</button>
+    <button type="button" data-speed="16">×16</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 64;          // cells per side of the torus
+  var N = M * M;
+  var NP = 40;         // particles (even index pushes down, odd pushes up)
+  var C2 = 0.25;       // wave speed 0.5 cells a tick, squared
+  var GAM = 0.01;      // fading of the surface's motion per tick
+  var KH = 0.002;      // pull of the surface back toward zero
+  var PER = 8;         // ticks between strikes
+  var AMP = 1;         // strength of a strike
+  var GS = 2;          // push from the slope
+  var MU = 0.95;       // velocity kept each tick
+  var CAP = 0.4;       // speed limit
+  var RB = 3;          // "band": linked by gaps smaller than this (a reading)
+  var FRAMES = 1;      // frames per tick at ×1
+
+  // ───────── state ─────────
+  var H = new Float64Array(N), GF = new Float64Array(N);       // height, and its motion
+  var X = new Float64Array(NP), Y = new Float64Array(NP), VX = new Float64Array(NP), VY = new Float64Array(NP);
+  var PH = new Int32Array(NP), PAR = new Int32Array(NP), CNT = new Int32Array(NP);
+  var bands = 0, top = 0, alone = 0, pol = 0, spd = 0;
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0;
+  var tick = 0, seed = '';
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    for (i = 0; i < NP; i++) X[i] = rnd() * M;
+    for (i = 0; i < NP; i++) Y[i] = rnd() * M;
+    for (i = 0; i < NP; i++) PH[i] = Math.floor(rnd() * PER);
+    for (i = 0; i < NP; i++) VX[i] = (rnd() - 0.5) * 0.02;
+    for (i = 0; i < NP; i++) VY[i] = (rnd() - 0.5) * 0.02;
+    H.fill(0); GF.fill(0);
+    tick = 0; hn = 0; hist.fill(0);
+    census();
+  }
+
+  // ───────── one tick ─────────
+  function slopeX(a, b) { return 0.5 * (H[b * M + (a + 1) % M] - H[b * M + (a + M - 1) % M]); }
+  function slopeY(a, b) { return 0.5 * (H[((b + 1) % M) * M + a] - H[((b + M - 1) % M) * M + a]); }
+  function step() {
+    var i, j, k, x, y, ix, iy, fx, fy, i0, i1, j0, j1, w0, w1, w2, w3, sx, sy, s, a, v2, q, jm, jp, jn;
+    tick++;
+    // clocks strike: read the slope, then hit the surface
+    for (i = 0; i < NP; i++) {
+      if ((tick + PH[i]) % PER !== 0) continue;
+      x = X[i]; y = Y[i]; ix = Math.floor(x); iy = Math.floor(y); fx = x - ix; fy = y - iy;
+      i0 = ix % M; i1 = (ix + 1) % M; j0 = iy % M; j1 = (iy + 1) % M;
+      w0 = (1 - fx) * (1 - fy); w1 = fx * (1 - fy); w2 = (1 - fx) * fy; w3 = fx * fy;
+      sx = w0 * slopeX(i0, j0) + w1 * slopeX(i1, j0) + w2 * slopeX(i0, j1) + w3 * slopeX(i1, j1);
+      sy = w0 * slopeY(i0, j0) + w1 * slopeY(i1, j0) + w2 * slopeY(i0, j1) + w3 * slopeY(i1, j1);
+      s = (i & 1) ? -1 : 1;
+      VX[i] -= s * GS * sx; VY[i] -= s * GS * sy;
+      a = -s * AMP;
+      GF[j0 * M + i0] += a * w0; GF[j0 * M + i1] += a * w1; GF[j1 * M + i0] += a * w2; GF[j1 * M + i1] += a * w3;
+    }
+    // motion
+    for (i = 0; i < NP; i++) {
+      VX[i] *= MU; VY[i] *= MU;
+      v2 = VX[i] * VX[i] + VY[i] * VY[i];
+      if (v2 > CAP * CAP) { q = CAP / Math.sqrt(v2); VX[i] *= q; VY[i] *= q; }
+      x = X[i] + VX[i]; y = Y[i] + VY[i];
+      x -= Math.floor(x / M) * M; y -= Math.floor(y / M) * M;
+      if (x >= M) x = 0; if (y >= M) y = 0;
+      X[i] = x; Y[i] = y;
+    }
+    // the surface
+    for (j = 0; j < M; j++) {
+      jm = j * M; jp = ((j + 1) % M) * M; jn = ((j + M - 1) % M) * M;
+      for (i = 0; i < M; i++) {
+        k = jm + i;
+        GF[k] = (GF[k] + C2 * (H[jm + (i + 1) % M] + H[jm + (i + M - 1) % M] + H[jp + i] + H[jn + i] - 4 * H[k]) - KH * H[k]) * (1 - GAM);
+      }
+    }
+    for (k = 0; k < N; k++) H[k] += GF[k];
+    if (tick % 20 === 0) { census(); hist[hn % HIST] = pol; hn++; }
+  }
+
+  // ───────── reading the universe (not a law) ─────────
+  function find(a) { while (PAR[a] !== a) { PAR[a] = PAR[PAR[a]]; a = PAR[a]; } return a; }
+  function census() {
+    var i, j, dx, dy, Hh = M / 2, mx = 0, my = 0, ms = 0, sp = [], v;
+    for (i = 0; i < NP; i++) { PAR[i] = i; CNT[i] = 0; }
+    for (i = 0; i < NP; i++)
+      for (j = i + 1; j < NP; j++) {
+        dx = X[i] - X[j]; if (dx < 0) dx = -dx; if (dx > Hh) dx = M - dx;
+        if (dx >= RB) continue;
+        dy = Y[i] - Y[j]; if (dy < 0) dy = -dy; if (dy > Hh) dy = M - dy;
+        if (dx * dx + dy * dy < RB * RB) PAR[find(i)] = find(j);
+      }
+    for (i = 0; i < NP; i++) CNT[find(i)]++;
+    bands = 0; top = 0; alone = 0;
+    for (i = 0; i < NP; i++) {
+      if (CNT[i] > 1) bands++;
+      if (CNT[i] === 1) alone++;
+      if (CNT[i] > top) top = CNT[i];
+    }
+    for (i = 0; i < NP; i++) {
+      v = Math.sqrt(VX[i] * VX[i] + VY[i] * VY[i]);
+      mx += VX[i]; my += VY[i]; ms += v; sp.push(v);
+    }
+    pol = ms > 0 ? Math.sqrt(mx * mx + my * my) / ms : 0;
+    sp.sort(function (p, q) { return p - q; });
+    spd = sp[NP >> 1];
+  }
+
+  // ───────── drawing ─────────
+  var AMBER = '#ffb13d', BLUE = '#6fb8ff', WHITE = '#f4f1e8';
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  buf.width = M; buf.height = M;
+  var img = bctx.createImageData(M, M), px = img.data;
+  var tilePx = 512;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var lo = Math.min(sky.width, sky.height), hi2 = Math.max(sky.width, sky.height);
+    tilePx = Math.max(64, Math.round(Math.max(lo, hi2 * 0.6) * 0.7));
+    draw();
+  }
+  function draw() {
+    var i, v, o, p, tx, ty, pass, x, y;
+    for (i = 0; i < N; i++) {
+      v = H[i] * 0.6; o = i * 4;
+      if (v >= 0) { if (v > 1) v = 1; px[o] = 6 + v * 130; px[o + 1] = 7 + v * 175; px[o + 2] = 15 + v * 200; }
+      else { v = -v; if (v > 1) v = 1; px[o] = 6 + v * 95; px[o + 1] = 7 + v * 40; px[o + 2] = 15 + v * 150; }
+      px[o + 3] = 255;
+    }
+    bctx.putImageData(img, 0, 0);
+    var T = tilePx, c = T / M;
+    var ox = Math.round((sky.width - T) / 2), oy = Math.round((sky.height - T) / 2);
+    ox = ((ox % T) + T) % T - T; oy = ((oy % T) + T) % T - T;
+    ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = 1;
+    for (ty = oy; ty < sky.height; ty += T)
+      for (tx = ox; tx < sky.width; tx += T)
+        ctx.drawImage(buf, tx, ty, T, T);
+    // heights live on cell corners, drawn as pixels: shift particles by half a cell to sit on them
+    var rad = Math.max(2.2, c * 0.38);
+    for (pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? BLUE : AMBER;
+      ctx.beginPath();
+      for (ty = oy; ty < sky.height; ty += T)
+        for (tx = ox; tx < sky.width; tx += T)
+          for (p = pass; p < NP; p += 2) {
+            x = tx + (X[p] + 0.5) * c; y = ty + (Y[p] + 0.5) * c;
+            ctx.moveTo(x + rad, y); ctx.arc(x, y, rad, 0, 6.283185307179586);
+          }
+      ctx.fill();
+    }
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oPairs = document.getElementById('oPairs'), oSeed = document.getElementById('oSeed');
+  var oBands = document.getElementById('oBands'), oTop = document.getElementById('oTop'), oAlone = document.getElementById('oAlone');
+  var oPol = document.getElementById('oPol'), oSpd = document.getElementById('oSpd');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function updateUI() {
+    var i;
+    oTick.textContent = tick.toLocaleString('en-US');
+    oPairs.textContent = String(bands);
+    oBands.textContent = String(bands);
+    oTop.textContent = String(top);
+    oAlone.textContent = String(alone);
+    oPol.textContent = pol.toFixed(2);
+    oSpd.textContent = spd.toFixed(3);
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST);
+    sctx.clearRect(0, 0, w, h);
+    if (n > 1) {
+      sctx.strokeStyle = WHITE; sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        var q = hist[(hn - n + i) % HIST]; if (q > 1) q = 1;
+        var qx = i * (w - 2) / (HIST - 1) + 1, qy = h - 2 - q * (h - 4);
+        if (i === 0) sctx.moveTo(qx, qy); else sctx.lineTo(qx, qy);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
