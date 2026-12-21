@@ -69,7 +69,7 @@
 | 31 | Meguri / 巡り（めぐり） | `worlds/31-meguri.html` | https://claude.ai/artifact/K2agc9UXEWi8wfA5PAiZX2 （slug `91fcff58-eea7-4567-a09f-7259ed1a7a85`） | v1: 動いた。「Meguriは塊が同じ場所から動かないんですね」（ユーザー、2026-12-18）。長く回して: 「Meguriも全滅です」（ユーザー、2026-12-21） |
 | 32 | Sasurai / 流離い（さすらい） | `worlds/32-sasurai.html` | https://claude.ai/artifact/2NT2P1abjesF9MtSk2xSbf （slug `0b17cba9-9c95-4ba0-8927-138756cd2da6`） | v1: 動いた。「これはいいですね。生きてる感じがでてます」（ユーザー、2026-12-18）。一日回して: 「Sasuraiを一日回したら全滅してました」（ユーザー、2026-12-19） |
 | 33 | Kodama / 谺（こだま） | `worlds/33-kodama.html` | https://claude.ai/artifact/GqiBbC3bzGvPvQup98JLqm （slug `80462918-293b-4a00-b594-37271715da90`） | v1: 動いた。「kodamaは、野心的な試みだとおもいましたが、意外なくらい変化の起こらない単調な世界でした。もっと変化がおこるようにできないでしょうか」（ユーザー、2026-12-21） |
-| 34 | Sazanami / 細波（さざなみ） | `worlds/34-sazanami.html` | https://claude.ai/artifact/UMEb77s457rhmTjQ51NRJ6 （slug `dd79fe3e-4b96-43d4-99ee-1dcba64a3dc7`） | v1: まだ観察なし |
+| 34 | Sazanami / 細波（さざなみ） | `worlds/34-sazanami.html` | https://claude.ai/artifact/UMEb77s457rhmTjQ51NRJ6 （slug `dd79fe3e-4b96-43d4-99ee-1dcba64a3dc7`） | v1: 動いた。「妙な規則性があっておもしろいです。しばらく流しておきます」（ユーザー、2026-12-21） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -1025,4 +1025,4 @@ Kodama を見たユーザー「意外なくらい変化の起こらない単調�
 - **Kodama に足して捨てた案**: 磁場を薄れさせ（暗い空）、原子でいると熱がたまって弾ける規則。弾けるのはばらばら（20 刻ごとの回数の分散/平均が 0.8〜1.2 = 偶然と同じ）で、連鎖は起きなかった。
 - エネルギーは保存されない（叩くたびに入り、薄れて出ていく）。物理の宇宙というより、駆動された系。
 - ブラウザでは動かしていない。
-
+- **本体での観察（ユーザー、2026-12-21）**: 動いた。「妙な規則性があっておもしろいです。しばらく流しておきます」（ユーザー、2026-12-21）。どんな規則性か（流れの向き、群れの並び、周期）は聞いていない。長く流した結果もまだ。
