@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namazu</title>
+<meta name="claude:search" content="Namazu is a two-dimensional toy universe of earthquakes. A plate of cells gathers strain one unit a tick. A cell that holds too much slips and hands a fifth of its strain to each neighbour, which may make them slip too. There are only whole numbers and two laws of change, yet quakes come in every size, from one cell to thousands, and no one can say when the next great one will come.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: a square plate of cells gathering strain, with earthquakes of every size running across it"></canvas></div>
+
+<header class="plate">
+  <h1>Namazu<small>cosmo 37 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>quakes</dt><dd id="oQ">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Strain gathers evenly, one unit a tick. It lets go in quakes of every size.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A plate of 96 by 96 cells. It has an edge, and nothing lies beyond it.</span></li>
+      <li><span><b>Strain.</b> Every cell holds strain, a whole number.</span></li>
+      <li><span><b>Loading.</b> On a tick when no cell is slipping, every cell gains 1.</span></li>
+      <li><span><b>Slipping.</b> A cell that holds 8,000 or more slips. It gives a fifth of its strain to each of its four neighbours and keeps none. The last fifth is lost, and so is whatever is given across the edge.</span></li>
+    </ol>
+    <p>Cells that slip in the same tick slip together. A fifth is rounded down. There is nothing else: no fault lines, no clock but the loading, and no chance after birth.</p>
+  </section>
+
+  <section>
+    <h2>Quakes</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="The largest quake in each stretch of 2,000 ticks, over the last 560,000 ticks"></canvas>
+    <dl class="tally">
+      <dt>Cells slipping now</dt><dd id="oNow">0</dd>
+      <dt>Last quake, cells slipped</dt><dd id="oLast">0</dd>
+      <dt>Largest quake so far</dt><dd id="oMax">0</dd>
+      <dt>Longest quake so far, ticks</dt><dd id="oDur">0</dd>
+      <dt>Quakes of 1 slip</dt><dd id="oB0">0</dd>
+      <dt>of 2 to 9</dt><dd id="oB1">0</dd>
+      <dt>of 10 to 99</dt><dd id="oB2">0</dd>
+      <dt>of 100 to 999</dt><dd id="oB3">0</dd>
+      <dt>of 1,000 or more</dt><dd id="oB4">0</dd>
+      <dt>Mean strain, of 8,000</dt><dd id="oMean">0</dd>
+    </dl>
+    <p>A quake is a reading, not a law: an unbroken run of ticks in which something slips. Its size is the number of slips. The bars show the largest quake in each stretch of 2,000 ticks, over the last 560,000 ticks; the height is the number of digits of the size, so a bar twice as tall is a quake many times larger.</p>
+    <p>In the tests (three seeds, up to 7.9 million ticks) the universe began with small quakes only: in the first 130,000 ticks none was larger than 550 slips. Over about a million ticks, neighbouring cells fell into step and the quakes grew. After that, about four quakes in ten were a single slip, and about one in seven hundred was larger than 1,000; the largest moved 6,064 slips, on a plate of 9,216 cells. Great quakes did not come at regular times. It never stopped, and it never repeated.</p>
+    <p>The edge matters. In a test without it, on a smaller plate where the right side joined the left and the top joined the bottom, no quake grew past 32 slips, and the tallies of every 20,000 quakes came out almost the same.</p>
+    <p>The laws are those of a model of earthquakes by Olami, Feder and Christensen (1992), written here in whole numbers.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The seed gives every cell a strain between 0 and 7,999. Randomness is used only there. The same seed gives the same history.</p>
+    <p>On the screen, dark cells are relaxed and red cells are close to slipping. White is a cell slipping now; the pale trace behind it fades over 60 ticks.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="8">×8</button>
+    <button type="button" data-speed="64">×64</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var M = 96;          // cells per side of the plate (it has an edge)
+  var N = M * M;
+  var TH = 8000;       // a cell holding this much slips
+  var DIV = 5;         // a slipping cell gives strain / DIV (rounded down) to each neighbour
+  var TRACE = 60;      // ticks a slip stays visible (drawing only)
+  var WIN = 2000;      // ticks per bar of the chart
+  var FRAMES = 1;      // frames per tick at ×1
+
+  // ───────── state ─────────
+  var F = new Int32Array(N);                    // strain
+  var ACT = new Int32Array(N), na = 0;          // cells that slip on the next tick
+  var NXT = new Int32Array(N), SH = new Int32Array(N);
+  var STAMP = new Int32Array(N), stamp = 0;
+  var LAST = new Int32Array(N);                 // tick of the last slip (drawing only)
+  var qSize = 0, qDur = 0, inQuake = false;
+  var quakes = 0, lastSize = 0, largest = 0, longest = 0, bins = [0, 0, 0, 0, 0];
+  var HIST = 280, hist = new Float32Array(HIST), hn = 0, winMax = 0;
+  var tick = 0, seed = '';
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    for (i = 0; i < N; i++) F[i] = Math.floor(rnd() * TH);
+    LAST.fill(-1000000); STAMP.fill(0); stamp = 0;
+    na = 0; qSize = 0; qDur = 0; inQuake = false;
+    quakes = 0; lastSize = 0; largest = 0; longest = 0; bins = [0, 0, 0, 0, 0];
+    tick = 0; hn = 0; hist.fill(0); winMax = 0;
+  }
+
+  // ───────── one tick ─────────
+  function touch(j, s, n) {
+    F[j] += s;
+    if (F[j] >= TH && STAMP[j] !== stamp) { STAMP[j] = stamp; NXT[n++] = j; }
+    return n;
+  }
+  function endQuake() {
+    inQuake = false;
+    quakes++; lastSize = qSize;
+    if (qSize > largest) largest = qSize;
+    if (qDur > longest) longest = qDur;
+    if (qSize > winMax) winMax = qSize;
+    bins[qSize < 2 ? 0 : qSize < 10 ? 1 : qSize < 100 ? 2 : qSize < 1000 ? 3 : 4]++;
+  }
+  function step() {
+    var i, k, c, s, x, y, n, t;
+    tick++;
+    if (na > 0) {
+      // slipping: everyone on the list slips together
+      for (k = 0; k < na; k++) { c = ACT[k]; SH[k] = Math.floor(F[c] / DIV); }
+      for (k = 0; k < na; k++) { c = ACT[k]; F[c] = 0; LAST[c] = tick; }
+      stamp++; n = 0;
+      for (k = 0; k < na; k++) {
+        c = ACT[k]; s = SH[k]; x = c % M; y = (c - x) / M;
+        if (x + 1 < M) n = touch(c + 1, s, n);
+        if (y + 1 < M) n = touch(c + M, s, n);
+        if (x > 0) n = touch(c - 1, s, n);
+        if (y > 0) n = touch(c - M, s, n);
+      }
+      qSize += na; qDur++;
+      t = ACT; ACT = NXT; NXT = t; na = n;
+      if (na === 0) endQuake();
+    } else {
+      // loading
+      for (i = 0; i < N; i++) { F[i]++; if (F[i] >= TH) ACT[na++] = i; }
+      if (na > 0) { inQuake = true; qSize = 0; qDur = 0; }
+    }
+    if (tick % WIN === 0) { hist[hn % HIST] = winMax; hn++; winMax = 0; }
+  }
+
+  // ───────── drawing ─────────
+  var WHITE = '#f4f1e8';
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var buf = document.createElement('canvas'), bctx = buf.getContext('2d');
+  buf.width = M; buf.height = M;
+  var img = bctx.createImageData(M, M), px = img.data;
+  var side = 512, ox = 0, oy = 0;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var wide = w > 860;
+    var availW = wide ? w - 352 : w;         // the laws panel covers the right side on wide screens
+    var top = 120, bottom = wide ? 76 : 120; // nameplate and controls
+    var availH = Math.max(120, h - top - bottom);
+    var sidec = Math.max(96, Math.min(availW - 32, availH));
+    side = Math.floor(sidec * dpr / M) * M;
+    if (side < M) side = M;
+    ox = Math.round((availW * dpr - side) / 2);
+    oy = Math.round((top + (availH - sidec) / 2) * dpr + (sidec * dpr - side) / 2);
+    draw();
+  }
+  function draw() {
+    var i, v, o, a, r, g, b;
+    for (i = 0; i < N; i++) {
+      v = F[i] / TH; if (v > 1) v = 1;
+      v = v * v;
+      r = 10 + v * 190; g = 9 + v * 58; b = 22 + v * 14;
+      a = tick - LAST[i];
+      if (a < TRACE) {
+        a = 1 - a / TRACE; a = a * a * 0.85;
+        r += (244 - r) * a; g += (236 - g) * a; b += (214 - b) * a;
+      }
+      o = i * 4;
+      px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
+    }
+    for (i = 0; i < na; i++) { o = ACT[i] * 4; px[o] = 255; px[o + 1] = 252; px[o + 2] = 240; }
+    bctx.putImageData(img, 0, 0);
+    ctx.fillStyle = '#06070f';
+    ctx.fillRect(0, 0, sky.width, sky.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(buf, ox, oy, side, side);
+    ctx.strokeStyle = 'rgba(235, 232, 223, .28)'; ctx.lineWidth = 1;
+    ctx.strokeRect(ox - 1.5, oy - 1.5, side + 3, side + 3);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oQ = document.getElementById('oQ'), oSeed = document.getElementById('oSeed');
+  var oNow = document.getElementById('oNow'), oLast = document.getElementById('oLast'), oMax = document.getElementById('oMax');
+  var oDur = document.getElementById('oDur'), oMean = document.getElementById('oMean');
+  var oB = [0, 1, 2, 3, 4].map(function (k) { return document.getElementById('oB' + k); });
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  var LOGN = Math.log(N);
+  function fmt(v) { return v.toLocaleString('en-US'); }
+  function updateUI() {
+    var i, sum = 0;
+    for (i = 0; i < N; i++) sum += F[i];
+    oTick.textContent = fmt(tick);
+    oQ.textContent = fmt(quakes);
+    oNow.textContent = fmt(na);
+    oLast.textContent = fmt(lastSize);
+    oMax.textContent = fmt(largest);
+    oDur.textContent = fmt(longest);
+    for (i = 0; i < 5; i++) oB[i].textContent = fmt(bins[i]);
+    oMean.textContent = fmt(Math.round(sum / N));
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST), bw = w / HIST;
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = WHITE;
+    for (i = 0; i < n; i++) {
+      var q = hist[(hn - n + i) % HIST];
+      if (q < 1) continue;
+      var qh = 2 + (h - 4) * Math.log(q) / LOGN;   // a logarithm, for the eye only
+      sctx.fillRect((HIST - n + i) * bw, h - qh, Math.max(1, bw - 0.5), qh);
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
