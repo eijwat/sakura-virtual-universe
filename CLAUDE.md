@@ -72,8 +72,8 @@
 | 34 | Sazanami / 細波（さざなみ） | `worlds/34-sazanami.html` | https://claude.ai/artifact/UMEb77s457rhmTjQ51NRJ6 （slug `dd79fe3e-4b96-43d4-99ee-1dcba64a3dc7`） | v1: 動いた。「妙な規則性があっておもしろいです。しばらく流しておきます」（ユーザー、2026-12-21）。続けて見て: 「波がいろんな方向に流れており、それにそって粒子が泳いでいるようです」（ユーザー、2026-12-21） |
 | 35 | Ori / 織り（おり） | `worlds/35-ori.html` | https://claude.ai/artifact/6YqdcZcrE9AHrBW9RJpy8y （slug `2cefb862-44b8-463d-bfaa-122e78a18296`） | v1: 動いた。「oriは最後、激しい斜めの線が密に走るようにました。sazanamiは変化が大きくそして安定していて面白いです。oriをもうすこし変えられないかな」（ユーザー、2026-12-22） → v2 に改訂（描き方だけ。法則は同じ）。v2: 「Ori v2もv1とそれほど変わらないですね。まあこの宇宙の個性なんでしょう」（ユーザー、2026-12-22） |
 | 36 | Izumi / 泉（いずみ） | `worlds/36-izumi.html` | https://claude.ai/artifact/EjAEPqBWVjyCQ6xsff47RY （slug `6f29bacc-43af-4d70-9885-c0c330ba49ff`） | v1: 動いた。「Izumiは独特の揺れがおもしろです」（ユーザー、2026-12-22） |
-| 37 | Namazu / 鯰（なまず） | `worlds/37-namazu.html` | https://claude.ai/artifact/9f8HjnY4ChthDBTTZNNxnA （slug `461bdd41-ee84-4147-9792-77958d7bb60f`） | v1: 動いた。「namazuは新鮮です。一種のニューラルネットのようでもあります」（ユーザー、2026-12-22） |
-| 38 | Danso / 断層（だんそう） | `worlds/38-danso.html` | https://claude.ai/artifact/1X2X8ZrWoN7Yj7juDnfFQh （slug `04313fe0-8033-4434-85ff-fea71ac2f296`） | v1: まだ見てもらっていない |
+| 37 | Namazu / 鯰（なまず） | `worlds/37-namazu.html` | https://claude.ai/artifact/9f8HjnY4ChthDBTTZNNxnA （slug `461bdd41-ee84-4147-9792-77958d7bb60f`） | v1: 動いた。「namazuは新鮮です。一種のニューラルネットのようでもあります」（ユーザー、2026-12-22）。続けて: 「NamazuとDansoはいままでとはまるで違う自己組織化が始まりました。これは傑作ですね。ここを深堀したいです。本質はそのままで、新しい画期的なアイデアを投入したいところです」（ユーザー、2026-12-23） |
+| 38 | Danso / 断層（だんそう） | `worlds/38-danso.html` | https://claude.ai/artifact/1X2X8ZrWoN7Yj7juDnfFQh （slug `04313fe0-8033-4434-85ff-fea71ac2f296`） | v1: 動いた。「NamazuとDansoはいままでとはまるで違う自己組織化が始まりました。これは傑作ですね。ここを深堀したいです。本質はそのままで、新しい画期的なアイデアを投入したいところです」（ユーザー、2026-12-23） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -1158,3 +1158,4 @@ Namazu を見たユーザー「一種のニューラルネットのようでも�
 - 「断層」は、実際の断層（ずれる面）とは違う。ここでは、流れの向きが変わる境目。
 - 地域の境目がどう動くか、境目で地震が多いかは測っていない。
 - ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-23）**: 動いた。「NamazuとDansoはいままでとはまるで違う自己組織化が始まりました。これは傑作ですね。ここを深堀したいです。本質はそのままで、新しい画期的なアイデアを投入したいところです」（ユーザー、2026-12-23）。地域や境目がどう見えたか、一色になったかは聞いていない。
