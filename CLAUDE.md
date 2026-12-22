@@ -72,7 +72,7 @@
 | 34 | Sazanami / 細波（さざなみ） | `worlds/34-sazanami.html` | https://claude.ai/artifact/UMEb77s457rhmTjQ51NRJ6 （slug `dd79fe3e-4b96-43d4-99ee-1dcba64a3dc7`） | v1: 動いた。「妙な規則性があっておもしろいです。しばらく流しておきます」（ユーザー、2026-12-21）。続けて見て: 「波がいろんな方向に流れており、それにそって粒子が泳いでいるようです」（ユーザー、2026-12-21） |
 | 35 | Ori / 織り（おり） | `worlds/35-ori.html` | https://claude.ai/artifact/6YqdcZcrE9AHrBW9RJpy8y （slug `2cefb862-44b8-463d-bfaa-122e78a18296`） | v1: 動いた。「oriは最後、激しい斜めの線が密に走るようにました。sazanamiは変化が大きくそして安定していて面白いです。oriをもうすこし変えられないかな」（ユーザー、2026-12-22） → v2 に改訂（描き方だけ。法則は同じ）。v2: 「Ori v2もv1とそれほど変わらないですね。まあこの宇宙の個性なんでしょう」（ユーザー、2026-12-22） |
 | 36 | Izumi / 泉（いずみ） | `worlds/36-izumi.html` | https://claude.ai/artifact/EjAEPqBWVjyCQ6xsff47RY （slug `6f29bacc-43af-4d70-9885-c0c330ba49ff`） | v1: 動いた。「Izumiは独特の揺れがおもしろです」（ユーザー、2026-12-22） |
-| 37 | Namazu / 鯰（なまず） | `worlds/37-namazu.html` | https://claude.ai/artifact/9f8HjnY4ChthDBTTZNNxnA （slug `461bdd41-ee84-4147-9792-77958d7bb60f`） | v1: まだ見てもらっていない |
+| 37 | Namazu / 鯰（なまず） | `worlds/37-namazu.html` | https://claude.ai/artifact/9f8HjnY4ChthDBTTZNNxnA （slug `461bdd41-ee84-4147-9792-77958d7bb60f`） | v1: 動いた。「namazuは新鮮です。一種のニューラルネットのようでもあります」（ユーザー、2026-12-22） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -1125,3 +1125,4 @@ Ori v2 のあと Claude が「よじれが生まれる場所と消える場所�
 - たまる刻は全体の 32〜40%。残りはどこかがすべっている。
 - 育つまで ×64 で 4〜5 分かかる見込み（100 万刻）。
 - ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-22）**: 動いた。「namazuは新鮮です。一種のニューラルネットのようでもあります」（ユーザー、2026-12-22）。たまって、しきい値で発火し、隣へ渡す、という形は Hirameki・Wadachi のニューロンと同じ（積分発火）。違いは、入力が全員に同じ速さで入ることと、学習も不応期もないこと。
