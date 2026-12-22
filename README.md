@@ -44,5 +44,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 36 | [Izumi](worlds/36-izumi.html) | Ori with springs, where kinks are born, and drains, where kinks that meet cancel. Starts flat and empty. |
 | 37 | [Namazu](worlds/37-namazu.html) | Earthquakes. Cells gather strain evenly and slip when they hold too much, loading their neighbours. Quakes of every size, in whole numbers only. |
 | 38 | [Danso](worlds/38-danso.html) | Namazu that learns: the link toward a neighbour that slips right after grows stronger. Regions of one-way flow appear, with faults between them. |
+| 39 | [Fukami](worlds/39-fukami.html) | Namazu with depth: what a slip would lose falls to seven coarser, slower layers beneath, and deep slips throw it back up. Quakes of every size, on every time scale. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
