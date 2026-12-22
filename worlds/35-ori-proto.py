@@ -3,6 +3,7 @@
 #   DV  : a link flips when (links of the two it faces) - (links of the two it joins) == DV
 #   ORD : 1 = longest-rested link first, 0 = index order
 #   LAY : sweeps per tick of the drawing layout (not a law); reports triangles drawn inside out
+#         then the mean and longest drawn link and the repeating tile, once the tile's shape has settled too (v2)
 # output every REP ticks: flips, candidates this tick, sum of (links-6)^2, points without six links,
 #   counts by number of links, farthest point and mean distance from point 0 (in links),
 #   share of links unchanged since the last report, links flipped in the period, [inverted triangles]
@@ -47,6 +48,24 @@ def relax(k,om=1.5):
                 h=nxt[twin[h]]
                 if h==h0:break
             PX[v]+=om*(sx/n-PX[v]);PY[v]+=om*(sy/n-PY[v])
+def shape():
+    a=b=c=0.0;D=[]
+    for e in edges:
+        du=PX[org[twin[e]]]+wx[e]*L-PX[org[e]];dv=PY[org[twin[e]]]+wy[e]*L-PY[org[e]]
+        a+=du*du;b+=du*dv;c+=dv*dv;D.append((du,dv))
+    k=0.8660254037844386/(a*c-b*b)**0.5
+    g11=k*c;g12=-k*b;g22=k*a
+    p1x=g11**0.5;p2x=g12/p1x;p2y=(g22-p2x*p2x)**0.5
+    ls=[(((du*p1x+dv*p2x)**2+(dv*p2y)**2)**0.5) for du,dv in D]
+    # reduce tile basis
+    q=[L*p1x,0.0,L*p2x,L*p2y]
+    for _ in range(100):
+        n1=q[0]**2+q[1]**2;n2=q[2]**2+q[3]**2
+        if n1>n2: q=[q[2],q[3],q[0],q[1]];continue
+        m=round((q[0]*q[2]+q[1]*q[3])/n1)
+        if m==0:break
+        q[2]-=m*q[0];q[3]-=m*q[1]
+    return 'len mean %.2f max %.2f  tile %.1f,%.1f %.1f,%.1f'%(sum(ls)/E,max(ls),q[0],q[1],q[2],q[3])
 def inverted():
     bad=0
     for h in range(0,len(org)):
@@ -116,5 +135,5 @@ for tick in range(1,T+1):
         hs=[0]*40
         for v in range(N): hs[min(deg[v],39)]+=1
         cur=links();mx,mn=bfs(0)
-        print(tick,fl,nc,sum((x-6)**2 for x in deg),N-hs[6],hs[3],hs[4],hs[5],hs[7],hs[8],sum(hs[9:]),mx,'%.2f'%mn,'%.2f'%(len(cur&prev)/E),len(sites),inverted() if P['LAY'] else '')
+        print(tick,fl,nc,sum((x-6)**2 for x in deg),N-hs[6],hs[3],hs[4],hs[5],hs[7],hs[8],sum(hs[9:]),mx,'%.2f'%mn,'%.2f'%(len(cur&prev)/E),len(sites),inverted() if P['LAY'] else '', shape())
         prev=cur;fl=0;sites=set()

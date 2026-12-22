@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ori</title>
+<title>Ori v2</title>
 <meta name="claude:search" content="Ori is a toy universe with no space in it: 900 points that have no positions, only links to one another. A link can be untied and retied between the two points it faces. Kinks in the web fly through it like particles, and reweave it as they go.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -134,7 +134,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
 <div id="stage"><canvas id="sky" aria-label="A toy universe: a web of points and links with no positions, in which kinks travel and reweave the web"></canvas></div>
 
 <header class="plate">
-  <h1>Ori<small>cosmo 35 · v1</small></h1>
+  <h1>Ori<small>cosmo 35 · v2</small></h1>
   <dl class="readout">
     <div><dt>tick</dt><dd id="oTick">0</dd></div>
     <div><dt>kinks</dt><dd id="oPairs">0</dd></div>
@@ -181,7 +181,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
   <section>
     <h2>Birth</h2>
     <p>The web starts flat: every point has six links, and nothing can happen. Then the seed picks 16 links and flips them. Each flip tears a pair of kinks out of the flat web, and they fly apart. Randomness is used only there. The same seed gives the same history.</p>
-    <p>The picture is ours, not the universe's. Points have no positions, so we draw each one at the average of the points it is tied to, and let the drawing settle. Amber lines are links that have just flipped. The pattern repeats across the screen because the web has no edge.</p>
+    <p>The picture is ours, not the universe's. Points have no positions, so we draw each one at the average of the points it is tied to, and let the drawing settle. The shape of the repeating tile settles too: as kinks retie the web, the world leans and stretches, and the tile follows it. Amber lines are links that have just flipped. The pattern repeats across the screen because the web has no edge.</p>
   </section>
 </aside>
 
@@ -373,7 +373,7 @@ button.primary { border-color: var(--accent); color: var(--accent); }
   }
   function tracePaths(group) {
     // group 0: quiet links, 1..3: flipped a short, longer, long while ago
-    var i, e, a, age, g, x0, y0, dx, dy, c = tilePx / L;
+    var i, e, a, age, g, x0, y0, dx, dy;
     ctx.beginPath();
     for (i = 0; i < E; i++) {
       e = EDG[i]; age = tick - LAST[e];
@@ -382,57 +382,90 @@ button.primary { border-color: var(--accent); color: var(--accent); }
       a = ORG[e];
       dx = PX[ORG[TW[e]]] + WX[e] * L - PX[a]; dy = PY[ORG[TW[e]]] + WY[e] * L - PY[a];
       x0 = SX[a]; y0 = SY[a];
-      ctx.moveTo(x0, y0); ctx.lineTo(x0 + (dx - 0.5 * dy) * c, y0 + dy * R3 * c);
+      ctx.moveTo(x0, y0); ctx.lineTo(x0 + dx * AX + dy * BX, y0 + dy * BY);
     }
   }
+  // drawing only: one step along each of our two axes, on the screen (set by draw)
+  var AX = 1, BX = -0.5, BY = R3;
+  var TLX = new Float32Array(400), TLY = new Float32Array(400), nT = 0;
+  function shape() {
+    // the tile's shape that draws the links as evenly as it can, at a fixed area
+    var i, e, du, dv, a = 0, b = 0, cc = 0, k, c = tilePx / L;
+    for (i = 0; i < E; i++) {
+      e = EDG[i];
+      du = PX[ORG[TW[e]]] + WX[e] * L - PX[ORG[e]]; dv = PY[ORG[TW[e]]] + WY[e] * L - PY[ORG[e]];
+      a += du * du; b += du * dv; cc += dv * dv;
+    }
+    k = a * cc - b * b;
+    if (!(k > 0)) return;
+    k = R3 / Math.sqrt(k);
+    AX = Math.sqrt(k * cc); BX = -k * b / AX; BY = Math.sqrt(k * a - BX * BX);
+    AX *= c; BX *= c; BY *= c;
+  }
   function draw() {
-    var i, u, v, k, tx, ty, g, m, nI, nJ, I, J, c = tilePx / L, T = tilePx, Th = T * R3;
+    var i, u, v, k, g, m, I, J, s, t, x, y, n, q, dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#06070f';
     ctx.fillRect(0, 0, sky.width, sky.height);
-    for (i = 0; i < N; i++) {
-      u = PX[i]; v = PY[i]; u -= Math.floor(u / L) * L; v -= Math.floor(v / L) * L;
-      SX[i] = (u - 0.5 * v) * c; SY[i] = v * R3 * c;
+    shape();
+    // the same repeating pattern, described by the two shortest steps that repeat it
+    var q1x = L * AX, q1y = 0, q2x = L * BX, q2y = L * BY, n1, n2;
+    for (i = 0; i < 60; i++) {
+      n1 = q1x * q1x + q1y * q1y; n2 = q2x * q2x + q2y * q2y;
+      if (n1 > n2) { x = q1x; y = q1y; q1x = q2x; q1y = q2y; q2x = x; q2y = y; continue; }
+      m = Math.round((q1x * q2x + q1y * q2y) / n1);
+      if (m === 0) break;
+      q2x -= m * q1x; q2y -= m * q1y;
     }
-    var ox = (sky.width - 0.5 * T) / 2, oy = (sky.height - Th) / 2;
-    nJ = Math.ceil(sky.height / Th / 2) + 1;
-    nI = Math.ceil(sky.width / T / 2) + 2 + Math.ceil(nJ / 2);
+    var det = q1x * q2y - q1y * q2x;
+    if (!(det > 1e-6 || det < -1e-6)) return;
+    var cx = sky.width / 2, cy = sky.height / 2;
+    for (i = 0; i < N; i++) {
+      u = PX[i]; v = PY[i];
+      x = u * AX + v * BX; y = v * BY;
+      s = (x * q2y - y * q2x) / det; t = (q1x * y - q1y * x) / det;
+      s = Math.floor(s); t = Math.floor(t);
+      SX[i] = x - s * q1x - t * q2x; SY[i] = y - s * q1y - t * q2y;
+    }
+    // which copies of the tile touch the screen
+    var pad = 6 * tilePx / L, r = Math.sqrt(q1x * q1x + q1y * q1y) + Math.sqrt(q2x * q2x + q2y * q2y);
+    var smin = 1e9, smax = -1e9, tmin = 1e9, tmax = -1e9;
+    for (k = 0; k < 4; k++) {
+      x = (k & 1 ? sky.width + pad : -pad) - cx; y = (k & 2 ? sky.height + pad : -pad) - cy;
+      s = (x * q2y - y * q2x) / det; t = (q1x * y - q1y * x) / det;
+      if (s < smin) smin = s; if (s > smax) smax = s; if (t < tmin) tmin = t; if (t > tmax) tmax = t;
+    }
+    nT = 0;
+    for (J = Math.floor(tmin) - 1; J <= Math.ceil(tmax); J++)
+      for (I = Math.floor(smin) - 1; I <= Math.ceil(smax); I++) {
+        x = cx + I * q1x + J * q2x; y = cy + I * q1y + J * q2y;
+        if (x > sky.width + pad + r || x < -pad - r || y > sky.height + pad + r || y < -pad - r) continue;
+        if (nT < 400) { TLX[nT] = x; TLY[nT] = y; nT++; }
+      }
     var styles = ['rgba(150,170,215,0.30)', 'rgba(255,177,61,1)', 'rgba(255,177,61,0.62)', 'rgba(255,177,61,0.30)'];
-    var widths = [1, 2.4, 1.8, 1.3];
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var widths = [0.8, 2.4, 1.8, 1.3];
     for (g = 0; g < 4; g++) {
-      ctx.strokeStyle = styles[g]; ctx.lineWidth = widths[g] * dpr * (g ? 1 : 0.8);
-      for (J = -nJ; J <= nJ; J++) {
-        ty = oy + J * Th;
-        if (ty > sky.height + Th * 0.2 || ty + Th < -Th * 0.2) continue;
-        for (I = -nI; I <= nI; I++) {
-          tx = ox + I * T - J * T * 0.5;
-          if (tx - 0.5 * T > sky.width + T * 0.2 || tx + T < -T * 0.2) continue;
-          ctx.setTransform(1, 0, 0, 1, tx, ty);
-          tracePaths(g);
-          ctx.stroke();
-        }
+      ctx.strokeStyle = styles[g]; ctx.lineWidth = widths[g] * dpr;
+      for (n = 0; n < nT; n++) {
+        ctx.setTransform(1, 0, 0, 1, TLX[n], TLY[n]);
+        tracePaths(g);
+        ctx.stroke();
       }
     }
     // points that are not flat: blue has too few links, amber too many
+    var rad = Math.max(2.2, tilePx / L * 0.16);
     for (m = 0; m < 2; m++) {
       ctx.fillStyle = m ? AMBER : BLUE;
-      for (J = -nJ; J <= nJ; J++) {
-        ty = oy + J * Th;
-        if (ty > sky.height + Th * 0.2 || ty + Th < -Th * 0.2) continue;
-        for (I = -nI; I <= nI; I++) {
-          tx = ox + I * T - J * T * 0.5;
-          if (tx - 0.5 * T > sky.width + T * 0.2 || tx + T < -T * 0.2) continue;
-          ctx.setTransform(1, 0, 0, 1, tx, ty);
-          ctx.beginPath();
-          for (i = 0; i < N; i++) {
-            k = DEG[i];
-            if (k === 6 || (m ? k < 6 : k > 6)) continue;
-            g = Math.max(2.2, c * 0.16) * (k === 5 || k === 7 ? 1 : 1.7);
-            ctx.moveTo(SX[i] + g, SY[i]); ctx.arc(SX[i], SY[i], g, 0, 6.283185307179586);
-          }
-          ctx.fill();
+      for (n = 0; n < nT; n++) {
+        ctx.setTransform(1, 0, 0, 1, TLX[n], TLY[n]);
+        ctx.beginPath();
+        for (i = 0; i < N; i++) {
+          k = DEG[i];
+          if (k === 6 || (m ? k < 6 : k > 6)) continue;
+          q = rad * (k === 5 || k === 7 ? 1 : 1.7);
+          ctx.moveTo(SX[i] + q, SY[i]); ctx.arc(SX[i], SY[i], q, 0, 6.283185307179586);
         }
+        ctx.fill();
       }
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
