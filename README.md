@@ -47,5 +47,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 39 | [Fukami](worlds/39-fukami.html) | Namazu with depth: what a slip would lose falls to seven coarser, slower layers beneath, and deep slips throw it back up. Quakes of every size, on every time scale. |
 | 40 | [Rinne](worlds/40-rinne.html) | Four Namazu plates in a ring: each hands its last fifth to the next, the fourth back to the first. Strain goes round and round. |
 | 41 | [Tasuki](worlds/41-tasuki.html) | Rinne with weight: each slip hands a little of the cell's threshold to the next plate, and a cell grown too heavy hands on nearly all. The weight gathers on one plate and is passed round the ring in great quakes. |
+| 42 | [Yamabiko](worlds/42-yamabiko.html) | Rinne with a delay: strain sent to the next plate arrives 120 ticks later, so each quake is echoed round the ring. |
 
 Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
