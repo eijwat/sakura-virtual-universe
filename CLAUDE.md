@@ -79,7 +79,7 @@
 | 41 | Tasuki / 襷（たすき） | `worlds/41-tasuki.html` | https://claude.ai/artifact/8VwzqNSxFkSRKTxkyaX2TS （slug `3cbab07a-8d93-434c-b56e-c0b647456221`） | v1: 動いた。「この４層シリーズの分かりにくいところは、時間差がほとんどないので４枚が区別付かないところかもしれません。時間差をつけた別宇宙をみたいです」（ユーザー、2026-12-23）。長く動かして: 「Tasukiを長く動かしていますが、おもしろい模様ができはじめました」（ユーザー、2026-12-24） |
 | 42 | Yamabiko / 山彦（やまびこ） | `worlds/42-yamabiko.html` | https://claude.ai/artifact/STMY62omTntViFxfqBN2QA （slug `ce2275d3-fedf-4bb2-846e-581a7c26074b`） | v1: 「Yamabikoはいまから観察です」（ユーザー、2026-12-24）。観察はまだ聞いていない |
 | 43 | Hikyaku / 飛脚（ひきゃく） | `worlds/43-hikyaku.html` | https://claude.ai/artifact/PZyTRcNMrQw8AV2zF2eF1J （slug `b6c3a4a5-c0ee-4dd9-967d-f0a0c2b00c61`） | v1: 「しばらくみてみます」（ユーザー、2026-12-24）。観察はまだ聞いていない |
-| 44 | Mio / 澪（みお） | `worlds/44-mio.html` | https://claude.ai/artifact/XocBvbgEbFnCRF4waLFXWE （slug `f9740f0e-170b-4fd6-8586-b067fbf343d7`） | v1: まだ見てもらっていない |
+| 44 | Mio / 澪（みお） | `worlds/44-mio.html` | https://claude.ai/artifact/XocBvbgEbFnCRF4waLFXWE （slug `f9740f0e-170b-4fd6-8586-b067fbf343d7`） | v1: 動いた。「本当に川の木ができています。しばらく運転しますね」（ユーザー、2026-12-24） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -1363,3 +1363,4 @@ Hikyaku を見ている間のユーザー「さらに画期的な宇宙をつく
   - 斜面が急すぎると崩れる規則: 数値が発散した（詰めていない）。
 - 地面が大地から地震へ返すものは何もない（片道）。泥は質量を生む（保存しない）。
 - 画面でどう見えるか（川の木、せき止め、さかのぼる埋まり）は確かめていない。ブラウザでは動かしていない。×256 が重いかどうかも分からない。
+- **本体での観察（ユーザー、2026-12-24）**: 動いた。「本当に川の木ができています。しばらく運転しますね」。川の木は画面でも見えた。長く運転した結果（せき止め、川筋の移り変わり、×256 の重さ）はまだ聞いていない。
