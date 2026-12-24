@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inazuma</title>
+<meta name="claude:search" content="Inazuma is a toy universe of lightning. A cloud charges a volt a tick above a sheet of air, the field spreads through the air, and air that sits too long beside a conductor in a strong field breaks down and joins a leader that creeps, branches and wanders toward the ground. When a leader touches the ground the stroke climbs back up it and empties the cloud above. Each stroke remakes the air it burned, so no two take the same path.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: a sheet of air seen from the side, a charged cloud along the top and the ground along the bottom. Branching leaders creep down from the cloud, and when one touches the ground a stroke flashes back up it"></canvas></div>
+
+<header class="plate">
+  <h1>Inazuma<small>cosmo 45 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>strokes</dt><dd id="oQ">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">The cloud charges for thousands of ticks before anything breaks. Try ×64, and drop to ×8 when leaders start down.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> A sheet 96 cells wide and 64 high, its left and right edges joined. The top row is cloud, the bottom row is ground, and everything between is air. Every cell has a voltage; the ground's is always 0.</span></li>
+      <li><span><b>Charging.</b> On every tick each cloud cell gains 1 volt, and takes from each cloud cell beside it a fifth of the difference between them.</span></li>
+      <li><span><b>Field.</b> A cold air cell takes the mean voltage of its four neighbours.</span></li>
+      <li><span><b>Ionization.</b> A cold air cell beside a conductor (the cloud, the ground or a hot cell) gains ionization: the square of the voltage between them ÷ 4,000,000,000, for each such neighbour. On every tick it loses 1 part in 3,500 of what it has. When its ionization reaches its strength, the cell turns hot.</span></li>
+      <li><span><b>Leader.</b> A hot cell carries the highest voltage found among the cloud cell and hot cells beside it, less 50.</span></li>
+      <li><span><b>Stroke.</b> A hot cell that carries voltage and touches the ground discharges. The discharge climbs into every hot neighbour at a higher voltage (the stroke) and spills into every hot neighbour at a lower voltage (the afterglow, which only spills further down). A discharging cell stays at 0 volts for 200 ticks and is then cold air with no ionization. A cloud cell above a stroke cell is held at 0.</span></li>
+      <li><span><b>Strength.</b> Every air cell has a strength between 0.05 and 1. When a cell discharges, its strength is made anew from the digits of the voltage it carried and of the tick.</span></li>
+    </ol>
+    <p>All cells change at once, each judged by the tick before. A cell that has just turned hot carries 0 volts for one tick. A discharging cell is not a conductor: it counts as 0 volts in law 3 and is passed over in laws 4 and 5. A hot cell's voltage never goes below 0. Nothing but a discharge turns a hot cell cold.</p>
+    <p><b>Chance, seen from inside.</b> The new strength is 0.05 + 0.95u², where u is the fractional part of x² ÷ 8,192 and x is the voltage plus the tick, taken modulo 65,536. No random number is drawn after birth; the strength is read from digits too fine to foresee from inside this universe.</p>
+  </section>
+
+  <section>
+    <h2>Sky</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="The mean voltage of the cloud over the last 140,000 ticks, with a mark for every stroke"></canvas>
+    <dl class="tally">
+      <dt>Cloud voltage, mean</dt><dd id="oVm">0</dd>
+      <dt>lowest cell</dt><dd id="oVlo">0</dd>
+      <dt>highest cell</dt><dd id="oVhi">0</dd>
+      <dt>Cells hot now</dt><dd id="oHot">0</dd>
+      <dt>Cells discharging now</dt><dd id="oDis">0</dd>
+      <dt>Air cells broken down so far</dt><dd id="oBorn">0</dd>
+    </dl>
+    <p>The line is the mean voltage of the cloud over the last 140,000 ticks; the pale marks along the bottom are strokes. The cloud climbs a volt a tick while nothing touches the ground, and falls when a stroke empties the cells above it and their neighbours drain toward the gap.</p>
+    <p>In the tests (three seeds, 3 million ticks each) the cloud's mean voltage swung between 0 and about 36,000 and never settled into a beat.</p>
+  </section>
+
+  <section>
+    <h2>Strokes</h2>
+    <dl class="tally">
+      <dt>Strokes so far</dt><dd id="oStrokes">0</dd>
+      <dt>Ticks since the last one began</dt><dd id="oSince">-</dd>
+      <dt>Shortest wait between strokes</dt><dd id="oGmin">-</dd>
+      <dt>Longest wait</dt><dd id="oGmax">-</dd>
+      <dt>Column the last one touched</dt><dd id="oCol">-</dd>
+      <dt>Cells in its trunk</dt><dd id="oTrunk">0</dd>
+      <dt>Charge taken from the cloud, % of all given</dt><dd id="oTaken">0</dd>
+    </dl>
+    <p>A stroke is counted when a leader touches the ground more than 300 ticks after the last touch. Its trunk is the cells the discharge climbed through; the branches it spilled into are the afterglow.</p>
+    <p>In the tests a stroke came about once in 10,000 ticks, but the waits ran anywhere from 300 to 35,000 ticks: between 16 and 34 strokes in each 250,000 ticks, often several close together and then a long silence. A trunk held some 150 to 230 cells. The strokes came down all along the width of the sky, with no column favoured. The first storm of a universe can be far larger than the later ones, since all the air is still untouched.</p>
+    <p>That breakdown grows where the field is strongest, by a power of the field, is the dielectric breakdown model of Niemeyer, Pietronero and Wiesmann (1984). There the next cell is chosen by chance; here it is the cell whose ionization first reaches its strength. The cloud, the leader's voltage, the stroke and the remaking of the air were made for this universe.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The seed gives every air cell its first strength, 0.05 + 0.95u² for a random u. Randomness is used only there. The sky begins with no charge and no ionization. The same seed gives the same history.</p>
+    <p>On the screen the sheet is seen from the side. The band along the top is the cloud, brighter where its voltage is higher; the line along the bottom is the ground. The faint violet haze is the voltage of the air, and the dim red in it is ionization gathering. Blue-white cells are hot: the leaders. Amber cells are hot at 0 volts, streamers standing up from the ground. A stroke is white, its afterglow violet; both linger on the screen a little longer than in the universe, so that they can be seen at high speed.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="8">×8</button>
+    <button type="button" data-speed="64">×64</button>
+    <button type="button" data-speed="256">×256</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var W = 96, H = 64;  // cells across (joined left to right) and down (cloud on top, ground below)
+  var N = W * H;
+  var GCL = 0.2;       // a cloud cell takes this share of the difference from each cloud neighbour
+  var KD = 4e9;        // ionization gained = (voltage difference)² / KD
+  var TAU = 3500;      // ionization lost per tick = ionization / TAU
+  var DROP = 50;       // voltage lost per cell along a leader
+  var FL = 200;        // ticks a discharging cell stays at 0 volts
+  var TMIN = 0.05;     // weakest strength of an air cell (the strongest is 1)
+  var NEWS = 300;      // a touch this long after the last one is a new stroke (a reading)
+  var WIN = 500;       // ticks per point of the chart
+  var FRAMES = 1;      // frames per tick at ×1
+
+  // ───────── state ─────────
+  var P = new Float64Array(N), NP = new Float64Array(N);   // voltage
+  var D = new Float64Array(N);                              // ionization
+  var TH = new Float64Array(N);                             // strength
+  var FV = new Float64Array(N);                             // voltage a discharging cell carried
+  var S = new Uint8Array(N), NS = new Uint8Array(N);        // 0 cold air, 1 hot, 2 stroke, 3 afterglow
+  var A = new Int32Array(N);                                // ticks of discharge left
+  var GS = new Float32Array(N), GG = new Float32Array(N);   // lingering light (drawing only)
+  var strokes = 0, last = -1000, gmin = 0, gmax = 0, col = -1, trunk = 0;
+  var born = 0, taken = 0, winStrokes = 0;
+  var HIST = 280, hn = 0;
+  var hist = [new Float32Array(HIST), new Float32Array(HIST)];
+  var tick = 0, seed = '';
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i, u;
+    P.fill(0); NP.fill(0); D.fill(0); TH.fill(0); FV.fill(0);
+    S.fill(0); NS.fill(0); A.fill(0); GS.fill(0); GG.fill(0);
+    for (i = W; i < N - W; i++) { u = rnd(); TH[i] = TMIN + (1 - TMIN) * u * u; }
+    strokes = 0; last = -1000; gmin = 0; gmax = 0; col = -1; trunk = 0;
+    born = 0; taken = 0; winStrokes = 0;
+    tick = 0; hn = 0;
+    hist[0].fill(0); hist[1].fill(0);
+  }
+
+  // ───────── one tick ─────────
+  // the strength of a cell, made anew from the digits of the voltage it carried and of the tick
+  function remake(p, t) {
+    var x = p + (t % 65536);
+    x -= 65536 * Math.floor(x / 65536);
+    x = x * x / 8192; x -= Math.floor(x);
+    return TMIN + (1 - TMIN) * x * x;
+  }
+  function meanCloud() {
+    var s = 0, x;
+    for (x = 0; x < W; x++) s += P[x];
+    return s / W;
+  }
+  function step() {
+    var x, y, i, k, j, l, r, p, q, a, m, up, dn, g, t;
+    var n0, n1, n2, n3;
+    tick++;
+    // the cloud
+    for (x = 0; x < W; x++) {
+      l = (x + W - 1) % W; r = (x + 1) % W;
+      if (S[W + x] === 2) { taken += P[x]; NP[x] = 0; }
+      else NP[x] = P[x] + 1 + GCL * (P[l] + P[r] - 2 * P[x]);
+    }
+    // the air
+    for (y = 1; y < H - 1; y++) {
+      for (x = 0; x < W; x++) {
+        i = y * W + x;
+        n0 = y * W + (x + W - 1) % W; n1 = y * W + (x + 1) % W; n2 = i - W; n3 = i + W;
+        p = P[i];
+        NS[i] = S[i];
+        if (S[i] === 0) {                       // cold air: field and ionization
+          q = 0;
+          NP[i] = (P[n0] + P[n1] + P[n2] + P[n3]) * 0.25;
+          for (k = 0; k < 4; k++) {
+            j = k === 0 ? n0 : k === 1 ? n1 : k === 2 ? n2 : n3;
+            if (S[j] === 1 || j < W || j >= N - W) { a = P[j] - p; q += a * a; }
+          }
+          D[i] += q / KD; D[i] -= D[i] / TAU;
+          if (D[i] >= TH[i]) { NS[i] = 1; NP[i] = 0; born++; }
+        } else if (S[i] === 1) {                // hot: the leader's voltage, or a discharge
+          up = p > 0 && y === H - 2; dn = false; m = 0;
+          if (up) {
+            if (tick - last > NEWS) {
+              strokes++; winStrokes++;
+              if (last > 0) { g = tick - last; if (gmin === 0 || g < gmin) gmin = g; if (g > gmax) gmax = g; }
+              col = x; trunk = 0;
+            }
+            last = tick;
+          }
+          for (k = 0; k < 4; k++) {
+            j = k === 0 ? n0 : k === 1 ? n1 : k === 2 ? n2 : n3;
+            if (S[j] === 2 && FV[j] < p) up = true;
+            if (S[j] >= 2 && FV[j] > p) dn = true;
+            if ((S[j] === 1 || j < W) && P[j] > m) m = P[j];
+          }
+          if (up || dn) {
+            NS[i] = up ? 2 : 3; A[i] = FL; NP[i] = 0; FV[i] = p; TH[i] = remake(p, tick);
+            if (up) { trunk++; GS[i] = 1; } else GG[i] = 1;
+          } else { m -= DROP; NP[i] = m > 0 ? m : 0; }
+        } else {                                // stroke or afterglow
+          NP[i] = 0;
+          if (--A[i] <= 0) { NS[i] = 0; D[i] = 0; }
+        }
+      }
+    }
+    for (i = 0; i < N - W; i++) P[i] = NP[i];
+    t = S; S = NS; NS = t;
+    if (tick % WIN === 0) { hist[0][hn % HIST] = meanCloud(); hist[1][hn % HIST] = winStrokes; winStrokes = 0; hn++; }
+  }
+
+  // ───────── drawing ─────────
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var CL = 4, GR = 2;                 // rows the cloud and the ground are drawn with
+  var BH = H - 2 + CL + GR;
+  var BUF = document.createElement('canvas'); BUF.width = W; BUF.height = BH;
+  var BCTX = BUF.getContext('2d'), IMG = BCTX.createImageData(W, BH);
+  var sw = 0, sh = 0, BX = 0, BY = 0, DPR = 1;
+  var VTOP = 30000;    // voltage drawn at full brightness
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var wide = w > 860;
+    var availW = wide ? w - 352 : w;         // the laws panel covers the right side on wide screens
+    var top = 120, bottom = wide ? 76 : 120; // nameplate and controls
+    var availH = Math.max(120, h - top - bottom);
+    DPR = dpr;
+    var cell = Math.floor(Math.min((availW - 24) * dpr / W, availH * dpr / BH));
+    if (cell < 1) cell = 1;
+    sw = cell * W; sh = cell * BH;
+    BX = Math.max(2, Math.round((availW * dpr - sw) / 2));
+    BY = Math.round(top * dpr + (availH * dpr - sh) / 2);
+    draw();
+  }
+  function draw() {
+    var i, x, y, v, r, g, b, a, d, o, px = IMG.data, k, s;
+    if (!sw) return;
+    ctx.fillStyle = '#06070f';
+    ctx.fillRect(0, 0, sky.width, sky.height);
+    // the cloud
+    for (x = 0; x < W; x++) {
+      v = P[x] / VTOP; if (v > 1) v = 1;
+      for (k = 0; k < CL; k++) {
+        a = 0.45 + 0.55 * (k + 1) / CL;
+        o = (k * W + x) * 4;
+        px[o] = (30 + 180 * v) * a; px[o + 1] = (32 + 184 * v) * a; px[o + 2] = (48 + 196 * v) * a; px[o + 3] = 255;
+      }
+    }
+    // the air
+    for (y = 1; y < H - 1; y++) {
+      for (x = 0; x < W; x++) {
+        i = y * W + x; s = S[i];
+        if (s === 0) {
+          v = P[i] / VTOP; if (v > 1) v = 1;
+          d = D[i] / TH[i]; if (d > 1) d = 1; d = d * d;
+          r = 6 + 30 * v + 70 * d; g = 7 + 18 * v + 14 * d; b = 15 + 66 * v + 30 * d;
+        } else if (s === 1) {
+          if (P[i] > 0) {
+            v = P[i] / VTOP; if (v > 1) v = 1;
+            a = 0.55 + 0.45 * v;
+            r = (120 + 110 * v) * a; g = (140 + 100 * v) * a; b = 255 * a;
+          } else { r = 170; g = 124; b = 52; }
+        } else if (s === 2) {
+          a = 0.35 + 0.65 * A[i] / FL;
+          r = 255 * a; g = 250 * a; b = 232 * a;
+        } else {
+          a = 0.2 + 0.6 * A[i] / FL;
+          r = 150 * a; g = 140 * a; b = 255 * a;
+        }
+        a = GG[i];
+        if (a > 0.02) { r += (170 - r) * a * 0.8; g += (160 - g) * a * 0.8; b += (255 - b) * a * 0.8; GG[i] = a * 0.9; }
+        a = GS[i];
+        if (a > 0.02) { r += (255 - r) * a; g += (252 - g) * a; b += (238 - b) * a; GS[i] = a * 0.93; }
+        o = ((y - 1 + CL) * W + x) * 4;
+        px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
+      }
+    }
+    // the ground
+    for (x = 0; x < W; x++) {
+      for (k = 0; k < GR; k++) {
+        o = ((H - 2 + CL + k) * W + x) * 4;
+        px[o] = 88 - 24 * k; px[o + 1] = 70 - 20 * k; px[o + 2] = 46 - 12 * k; px[o + 3] = 255;
+      }
+    }
+    BCTX.putImageData(IMG, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(BUF, BX, BY, sw, sh);
+    ctx.strokeStyle = 'rgba(235, 232, 223, .22)'; ctx.lineWidth = 1;
+    ctx.strokeRect(BX - 1.5, BY - 1.5, sw + 3, sh + 3);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oQ = document.getElementById('oQ'), oSeed = document.getElementById('oSeed');
+  var oVm = document.getElementById('oVm'), oVlo = document.getElementById('oVlo'), oVhi = document.getElementById('oVhi');
+  var oHot = document.getElementById('oHot'), oDis = document.getElementById('oDis'), oBorn = document.getElementById('oBorn');
+  var oStrokes = document.getElementById('oStrokes'), oSince = document.getElementById('oSince');
+  var oGmin = document.getElementById('oGmin'), oGmax = document.getElementById('oGmax');
+  var oCol = document.getElementById('oCol'), oTrunk = document.getElementById('oTrunk'), oTaken = document.getElementById('oTaken');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function fmt(v) { return v.toLocaleString('en-US'); }
+  function updateUI() {
+    var i, x, lo = Infinity, hi = 0, hot = 0, dis = 0;
+    for (x = 0; x < W; x++) { if (P[x] < lo) lo = P[x]; if (P[x] > hi) hi = P[x]; }
+    for (i = W; i < N - W; i++) { if (S[i] === 1) hot++; else if (S[i] > 1) dis++; }
+    oTick.textContent = fmt(tick);
+    oQ.textContent = fmt(strokes);
+    oVm.textContent = fmt(Math.round(meanCloud()));
+    oVlo.textContent = fmt(Math.round(lo)); oVhi.textContent = fmt(Math.round(hi));
+    oHot.textContent = fmt(hot); oDis.textContent = fmt(dis); oBorn.textContent = fmt(born);
+    oStrokes.textContent = fmt(strokes);
+    oSince.textContent = strokes ? fmt(tick - last) : '-';
+    oGmin.textContent = gmin ? fmt(gmin) : '-';
+    oGmax.textContent = gmax ? fmt(gmax) : '-';
+    oCol.textContent = col < 0 ? '-' : String(col + 1);
+    oTrunk.textContent = fmt(trunk);
+    oTaken.textContent = tick ? (100 * taken / (tick * W)).toFixed(1) : '0';
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST), bw = w / HIST, yv, c;
+    sctx.clearRect(0, 0, w, h);
+    sctx.fillStyle = '#ebe8df';
+    for (i = 0; i < n; i++) {
+      c = hist[1][(hn - n + i) % HIST];
+      if (c > 0) sctx.fillRect((HIST - n + i) * bw, h - Math.min(18, 5 * c + 3), Math.max(1, bw - 0.5), Math.min(18, 5 * c + 3));
+    }
+    if (n >= 2) {
+      sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.strokeStyle = '#f2c66d';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        yv = hist[0][(hn - n + i) % HIST] / 40000; if (yv > 1) yv = 1;
+        yv = h - 2 - (h - 4) * yv;
+        if (i === 0) sctx.moveTo((HIST - n + i + 0.5) * bw, yv); else sctx.lineTo((HIST - n + i + 0.5) * bw, yv);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

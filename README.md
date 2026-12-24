@@ -50,5 +50,6 @@ Watch them: https://eijwat.github.io/sakura-virtual-universe/
 | 42 | [Yamabiko](worlds/42-yamabiko.html) | Rinne with a delay: strain sent to the next plate arrives 120 ticks later, so each quake is echoed round the ring. |
 | 43 | [Hikyaku](worlds/43-hikyaku.html) | Tasuki and Yamabiko together: strain and weight sent to the next plate both arrive 120 ticks later. |
 | 44 | [Mio](worlds/44-mio.html) | Land and rivers: quakes lift the ground, rain wears it down, and rivers branch toward three mouths. |
+| 45 | [Inazuma](worlds/45-inazuma.html) | Lightning: a cloud charges, air breaks down into branching leaders, and a stroke climbs back up the one that touches the ground. |
 
-Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` files are small Python prototypes used to test the rules.
+Each universe is a single HTML file with no dependencies. Randomness is used only at birth, so the same seed gives the same history on any machine. The `*-proto.py` and `*-proto.c` files are small prototypes used to test the rules.
