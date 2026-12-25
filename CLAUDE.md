@@ -80,7 +80,7 @@
 | 42 | Yamabiko / 山彦（やまびこ） | `worlds/42-yamabiko.html` | https://claude.ai/artifact/STMY62omTntViFxfqBN2QA （slug `ce2275d3-fedf-4bb2-846e-581a7c26074b`） | v1: 「Yamabikoはいまから観察です」（ユーザー、2026-12-24）。観察はまだ聞いていない |
 | 43 | Hikyaku / 飛脚（ひきゃく） | `worlds/43-hikyaku.html` | https://claude.ai/artifact/PZyTRcNMrQw8AV2zF2eF1J （slug `b6c3a4a5-c0ee-4dd9-967d-f0a0c2b00c61`） | v1: 「しばらくみてみます」（ユーザー、2026-12-24）。観察はまだ聞いていない |
 | 44 | Mio / 澪（みお） | `worlds/44-mio.html` | https://claude.ai/artifact/XocBvbgEbFnCRF4waLFXWE （slug `f9740f0e-170b-4fd6-8586-b067fbf343d7`） | v1: 動いた。「本当に川の木ができています。しばらく運転しますね」（ユーザー、2026-12-24）。「×256でも走ります」（ユーザー、2026-12-25） |
-| 45 | Inazuma / 稲妻（いなづま） | `worlds/45-inazuma.html` | https://claude.ai/artifact/PxZ1faxPUJE4iqNn6QhGsi （slug `b9eaaf86-0c08-42da-82d9-a620da33d329`） | v1: まだ見てもらっていない |
+| 45 | Inazuma / 稲妻（いなづま） | `worlds/45-inazuma.html` | https://claude.ai/artifact/PxZ1faxPUJE4iqNn6QhGsi （slug `b9eaaf86-0c08-42da-82d9-a620da33d329`） | v1: 動いた。「上の青いのが非常に劇的に育ちます。茶色はゆっくりです」（ユーザー、2026-12-25） |
 
 試作の使い方: `python3 worlds/01-rokkan-proto.py <種子の整数> <NC> <刻数>` → 250 刻ごとに平均速度・型の個数・近傍数・変成数を出力（面積 1/4・同密度の N=600）。
 
@@ -1404,3 +1404,4 @@ Hikyaku を見ている間のユーザー「さらに画期的な宇宙をつく
   - 雲の升どうしがほとんど分け合わない版（GCL=0.02）: 空が先駆けの森で埋まる（1700〜2700 升）。
 - 電圧は保存しない（熱い升は雲の電圧を写すだけで、電荷を運ばない。雲が失うのは stroke の真上の升だけ）。物理の放電の模型としては粗い。
 - 画面でどう見えるか（先駆けが降りる様子、stroke の光り方、もやの濃さ）は確かめていない。ブラウザでは動かしていない。
+- **本体での観察（ユーザー、2026-12-25）**: 動いた。「上の青いのが非常に劇的に育ちます。茶色はゆっくりです」（ユーザー、2026-12-25）。青 = 雲から降りる先駆け、茶色（琥珀）= 地面から立つ 0 ボルトの熱い升。先駆けは先端の電場が強いので速く、地面の側は弱い電場でゆっくり伸びる（Claude の説明）。stroke（白い放電）が見えたかはまだ聞いていない。
