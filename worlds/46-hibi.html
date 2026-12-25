@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hibi</title>
+<meta name="claude:search" content="Hibi is a toy universe of space that cracks. A web of points joined by links is stretched evenly, a little on every tick. A link under too much tension tears, the load passes to the links at the ends of the tear, and cracks run across the web in straight lines that turn at sixty degrees. A torn link heals after a while, the gap having become space, and the web goes on stretching and cracking somewhere else.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a full-screen universe (canvas) is the subject. Nameplate top left, laws on the right, controls bottom left. One dark world. */
+:root {
+  color-scheme: dark;
+  --void: #06070f;
+  --ink: #ebe8df;
+  --dim: #979db3;
+  --panel: rgba(12, 16, 31, .82);
+  --line: rgba(235, 232, 223, .14);
+  --accent: #f2c66d;
+  --display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow: hidden;
+}
+#stage { position: fixed; inset: 0; }
+#sky { display: block; width: 100%; height: 100%; touch-action: none; }
+.plate .hint { margin: 8px 0 0; color: var(--accent); font-size: 13px; }
+
+.plate, .laws, .deck {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* nameplate */
+.plate { top: 16px; left: 16px; padding: 10px 14px 12px; max-width: calc(100% - 32px); }
+.plate h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: .08em;
+}
+.plate h1 small { font-size: 13px; font-weight: 500; color: var(--dim); letter-spacing: .2em; margin-left: 8px; }
+.readout { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; }
+.readout div { display: flex; gap: 8px; align-items: baseline; }
+.readout dt { color: var(--dim); font-size: 12px; }
+.readout dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+/* controls */
+.deck {
+  left: 16px; bottom: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+button, input {
+  font: inherit; color: var(--ink);
+  background: rgba(235, 232, 223, .06);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  height: 34px;
+}
+button { padding: 0 12px; cursor: pointer; white-space: nowrap; }
+button:hover { background: rgba(235, 232, 223, .13); }
+button[aria-pressed="true"] { background: var(--accent); color: #1a1405; border-color: var(--accent); font-weight: 700; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg { display: flex; }
+.seg button { border-radius: 0; margin-left: -1px; font-family: var(--mono); font-size: 13px; }
+.seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.seedform { display: flex; gap: 6px; align-items: center; }
+.seedform label { color: var(--dim); font-size: 12px; }
+.seedform input { width: 9.5em; padding: 0 8px; font-family: var(--mono); font-size: 13px; }
+
+/* laws panel */
+.laws {
+  top: 16px; right: 16px; bottom: 16px;
+  width: 320px; max-width: calc(100% - 32px);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.laws[hidden] { display: none; }
+.laws h2 {
+  margin: 0 0 8px;
+  font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: .1em;
+  text-wrap: balance;
+}
+.laws p { margin: 0; color: var(--dim); font-size: 12.5px; }
+.rules { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: r; }
+.rules li { display: grid; grid-template-columns: 22px 1fr; font-size: 13px; counter-increment: r; }
+.rules li::before { content: counter(r); font-family: var(--mono); color: var(--accent); }
+.rules b { font-weight: 700; }
+
+.legend { display: flex; gap: 14px; margin: 0 0 10px; padding: 0; list-style: none; font-family: var(--mono); font-size: 13px; }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.spark { display: block; width: 100%; height: 48px; margin: 0 0 8px; }
+.fams { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; min-height: 8.5em; }
+.fams li { display: flex; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 13px; }
+.fams sub { font-size: .75em; }
+.fams .seq { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.fams .n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.tally { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 8px; font-size: 12.5px; }
+.tally dt { color: var(--dim); }
+.tally dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+#lawsToggle { position: fixed; top: 16px; right: 16px; display: none; background: var(--panel); }
+
+@media (max-width: 860px) {
+  #lawsToggle { display: block; z-index: 3; }
+  .laws { top: 60px; bottom: 76px; z-index: 2; }
+  .plate h1 { font-size: 22px; }
+  .plate { max-width: calc(100% - 110px); }
+}
+.mk { display: inline-block; width: 8px; height: 8px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+</style></head>
+<body>
+<div id="stage"><canvas id="sky" aria-label="A toy universe: a web of triangles, stretched until its links tear. Dark lines where links are missing are cracks; they run straight, turn at sixty degrees, and heal"></canvas></div>
+
+<header class="plate">
+  <h1>Hibi<small>cosmo 46 · v1</small></h1>
+  <dl class="readout">
+    <div><dt>tick</dt><dd id="oTick">0</dd></div>
+    <div><dt>tears</dt><dd id="oQ">0</dd></div>
+    <div><dt>seed</dt><dd id="oSeed">-</dd></div>
+  </dl>
+  <p class="hint">Nothing tears for the first 7,500 ticks. Then the whole web shatters at once, and after that it never stops cracking. Try ×8.</p>
+</header>
+
+<button id="lawsToggle" type="button" aria-expanded="false" aria-controls="laws">Laws</button>
+
+<aside class="laws" id="laws">
+  <section>
+    <h2>Laws of this universe</h2>
+    <ol class="rules">
+      <li><span><b>Space.</b> 4,096 points in a web of triangles, 64 by 64, joined edge to edge so that it has no border. Every point is joined to six neighbours by links. A point has a displacement from its own place; a link has a stretch.</span></li>
+      <li><span><b>Stretching.</b> On every tick the stretch of every whole link grows by 1.</span></li>
+      <li><span><b>Tension.</b> The tension of a link is its stretch plus the distance its two ends have moved apart along it.</span></li>
+      <li><span><b>Moving.</b> Every point is pulled along each of its whole links by that link's tension, and back toward its own place by a fiftieth of its displacement. On every tick it moves a fifth of the pull.</span></li>
+      <li><span><b>Tearing.</b> A link whose tension reaches 8,000 tears. A torn link pulls on nothing.</span></li>
+      <li><span><b>Healing.</b> 5,000 ticks after it tore, a link is whole again, with its stretch set so that its tension is 0: the gap has become space.</span></li>
+    </ol>
+    <p>On each tick the links are taken in order (point by point; for each point its links to the east, the north-east and the north-west): a link due to heal heals, a whole link is stretched and its tension read, and it either tears or pulls on its two ends. Then all the points move at once. Tension may be negative; a link then pushes.</p>
+  </section>
+
+  <section>
+    <h2>Web</h2>
+    <canvas class="spark" id="spark" width="560" height="96" aria-label="The number of links torn at once, over the last 140,000 ticks"></canvas>
+    <dl class="tally">
+      <dt>Links torn now, of 12,288</dt><dd id="oTorn">0</dd>
+      <dt>Tears in the last 500 ticks</dt><dd id="oRate">0</dd>
+      <dt>Largest burst so far, links</dt><dd id="oBurst">0</dd>
+      <dt>Tension of the whole links, mean</dt><dd id="oTm">0</dd>
+      <dt>highest</dt><dd id="oTh">0</dd>
+      <dt>Tears so far</dt><dd id="oTears">0</dd>
+    </dl>
+    <p>The line is the number of links torn at once, over the last 140,000 ticks (the top of the chart is 3,000). A burst is a run of ticks with a tear in each, ending after three quiet ticks.</p>
+    <p>In the tests (three seeds, 3 million ticks each) nothing tore until tick 7,500 or so, and then about 2,500 links tore in a single burst. After that the web settled into a steady crackle: some 155 tears in every 1,000 ticks, 700 to 840 links torn at any moment, and no burst larger than 35 links. The mean tension stayed between 1,600 and 1,950, far below the 8,000 at which a link tears: nearly all of the web is slack, and the load sits at the ends of the cracks. The cracks grow a few links at a time, in straight lines that turn at sixty degrees, and the pattern after 3 million ticks was nothing like the first one. In the numbers, though, nothing grows after the first shattering.</p>
+  </section>
+
+  <section>
+    <h2>Why it cracks in lines</h2>
+    <p>A torn link leaves its load to the links beside it, and most of it to the links at the two ends of the tear. So a tear is likeliest to grow at its ends, and a crack runs. Beside a crack the web is slack, so a second crack seldom starts next to the first. The pull toward each point's own place keeps the slackness local: without it a single crack would relax the whole web.</p>
+    <p>Webs of springs on a base, shrinking until they crack, are a known model of drying mud (Kitsunezaki, 1999). Here the web is space itself, it is stretched rather than shrunk, and what heals a tear is new space: the link comes back at the length the gap had grown to.</p>
+  </section>
+
+  <section>
+    <h2>Birth</h2>
+    <p>The seed gives every link a stretch between 0 and 499. Randomness is used only there. Every point starts in its own place. The same seed gives the same history.</p>
+    <p>On the screen every point is drawn in its own place, not where it has moved to; the displacements are real in the laws, but drawn they would hide the cracks. A link is dark blue when slack, paler as its tension rises, amber near tearing and almost white on the brink. A torn link is not drawn, so a crack is a dark line; for 40 ticks after it tears a link is shown in red. The web has no border: what leaves on the right returns on the left, and the bottom row joins the top row half a width along.</p>
+  </section>
+</aside>
+
+<div class="deck">
+  <button id="bPlay" type="button">Pause</button>
+  <button id="bStep" type="button">Step one tick</button>
+  <div class="seg" role="group" aria-label="Speed">
+    <button type="button" data-speed="1">×1</button>
+    <button type="button" data-speed="8">×8</button>
+    <button type="button" data-speed="64">×64</button>
+  </div>
+  <form class="seedform" id="seedForm">
+    <label for="seedIn">seed</label>
+    <input id="seedIn" name="seed" maxlength="12" autocomplete="off" spellcheck="false">
+    <button type="submit">Begin from seed</button>
+  </form>
+  <button id="bNew" type="button" class="primary">New universe</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ───────── constants (keep in step with CLAUDE.md and the prototype) ─────────
+  var L = 64;          // points per side of the web (no border)
+  var N = L * L, NL = 3 * N;
+  var TH = 8000;       // a link at this tension tears
+  var KS = 0.02;       // pull of a point toward its own place, per unit of displacement
+  var A = 0.2;         // a point moves this share of the pull on it per tick
+  var HEAL = 5000;     // ticks a torn link stays torn
+  var NOISE = 500;     // stretch at birth is 0 … NOISE − 1
+  var GAP = 3;         // quiet ticks that end a burst (a reading)
+  var TRACE = 40;      // ticks a fresh tear is shown in red (drawing only)
+  var WIN = 500;       // ticks per point of the chart
+  var FRAMES = 1;      // frames per tick at ×1
+  var EX = [1, 0.5, -0.5], EY = [0, 0.8660254037844386, 0.8660254037844386];
+  var ROW = 0.8660254037844386;
+
+  // ───────── state ─────────
+  var S = new Float64Array(NL);                 // stretch of each link
+  var BR = new Float64Array(NL);                // tick at which a torn link heals (0 = whole)
+  var TEN = new Float64Array(NL);               // tension read on the last tick (a reading)
+  var NB = new Int32Array(NL);                  // the point at the far end of each link
+  var WX = new Float64Array(N), WY = new Float64Array(N);   // displacement
+  var FX = new Float64Array(N), FY = new Float64Array(N);
+  var tears = 0, winTears = 0, lastWin = 0, quiet = 1000, bs = 0, bmax = 0;
+  var HIST = 280, hn = 0;
+  var hist = new Float32Array(HIST);
+  var tick = 0, seed = '';
+
+  (function () {
+    var i, j, p;
+    for (j = 0; j < L; j++) for (i = 0; i < L; i++) {
+      p = j * L + i;
+      NB[3 * p] = j * L + (i + 1) % L;
+      NB[3 * p + 1] = ((j + 1) % L) * L + i;
+      NB[3 * p + 2] = ((j + 1) % L) * L + (i + L - 1) % L;
+    }
+  })();
+
+  // ───────── birth (the only use of randomness) ─────────
+  function hashSeed(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function birth(s) {
+    seed = s;
+    var rnd = mulberry32(hashSeed(s)), i;
+    for (i = 0; i < NL; i++) { S[i] = Math.floor(rnd() * NOISE); TEN[i] = S[i]; }
+    BR.fill(0); WX.fill(0); WY.fill(0);
+    tears = 0; winTears = 0; lastWin = 0; quiet = 1000; bs = 0; bmax = 0;
+    tick = 0; hn = 0; hist.fill(0);
+  }
+
+  // ───────── one tick ─────────
+  function tornNow() {
+    var n = 0, b;
+    for (b = 0; b < NL; b++) if (BR[b] !== 0) n++;
+    return n;
+  }
+  function step() {
+    var i, k, b, q, d, ten, nb = 0, ex, ey;
+    tick++;
+    FX.fill(0); FY.fill(0);
+    for (i = 0; i < N; i++) {
+      for (k = 0; k < 3; k++) {
+        b = 3 * i + k; q = NB[b]; ex = EX[k]; ey = EY[k];
+        d = ex * (WX[q] - WX[i]) + ey * (WY[q] - WY[i]);
+        if (BR[b] !== 0) {
+          if (tick >= BR[b]) { BR[b] = 0; S[b] = -d; }      // healing
+          else continue;
+        }
+        S[b] += 1;                                          // stretching
+        ten = S[b] + d;                                     // tension
+        TEN[b] = ten;
+        if (ten >= TH) { BR[b] = tick + HEAL; nb++; continue; }   // tearing
+        FX[i] += ten * ex; FY[i] += ten * ey; FX[q] -= ten * ex; FY[q] -= ten * ey;
+      }
+    }
+    for (i = 0; i < N; i++) {                               // moving
+      WX[i] += A * (FX[i] - KS * WX[i]);
+      WY[i] += A * (FY[i] - KS * WY[i]);
+    }
+    tears += nb; winTears += nb;
+    if (nb) { if (quiet > GAP) bs = 0; bs += nb; quiet = 0; if (bs > bmax) bmax = bs; }
+    else quiet++;
+    if (tick % WIN === 0) { hist[hn % HIST] = tornNow(); hn++; lastWin = winTears; winTears = 0; }
+  }
+
+  // ───────── drawing ─────────
+  var sky = document.getElementById('sky');
+  var ctx = sky.getContext('2d');
+  var cell = 0, sw = 0, sh = 0, BX = 0, BY = 0, DPR = 1;
+  var PAL = ['#262b40', '#343b58', '#465074', '#5b6790', '#7a86ad', '#a9a38f', '#e0b96a', '#fff2c8'];
+  var BK = new Uint8Array(NL);      // 0–7 by tension, 8 and 9 fresh tears, 255 torn
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(1, sky.clientWidth), h = Math.max(1, sky.clientHeight);
+    sky.width = Math.round(w * dpr); sky.height = Math.round(h * dpr);
+    var wide = w > 860;
+    var availW = wide ? w - 352 : w;         // the laws panel covers the right side on wide screens
+    var top = 120, bottom = wide ? 76 : 120; // nameplate and controls
+    var availH = Math.max(120, h - top - bottom);
+    DPR = dpr;
+    cell = Math.min((availW - 24) * dpr / L, availH * dpr / (L * ROW));
+    if (cell < 2) cell = 2;
+    sw = cell * L; sh = cell * L * ROW;
+    BX = Math.max(2, Math.round((availW * dpr - sw) / 2));
+    BY = Math.round(top * dpr + (availH * dpr - sh) / 2);
+    draw();
+  }
+  function seg(x0, y0, x1, y1) {            // one link, with its copy across the left–right seam
+    ctx.moveTo(BX + x0 * cell, BY + y0 * cell); ctx.lineTo(BX + x1 * cell, BY + y1 * cell);
+    if (x1 > L || x0 > L) { ctx.moveTo(BX + (x0 - L) * cell, BY + y0 * cell); ctx.lineTo(BX + (x1 - L) * cell, BY + y1 * cell); }
+    if (x1 < 0 || x0 < 0) { ctx.moveTo(BX + (x0 + L) * cell, BY + y0 * cell); ctx.lineTo(BX + (x1 + L) * cell, BY + y1 * cell); }
+  }
+  function draw() {
+    var i, j, k, b, p, v, a, x, y, x1, y1, xt, bk;
+    if (!sw) return;
+    ctx.fillStyle = '#06070f';
+    ctx.fillRect(0, 0, sky.width, sky.height);
+    for (b = 0; b < NL; b++) {
+      if (BR[b] !== 0) {
+        a = tick - (BR[b] - HEAL);
+        BK[b] = a < 12 ? 8 : a < TRACE ? 9 : 255;
+      } else {
+        v = TEN[b] / TH; if (v < 0) v = 0;
+        k = v < 0.72 ? Math.floor(v * 7) : v < 0.86 ? 5 : v < 0.96 ? 6 : 7;
+        BK[b] = k > 7 ? 7 : k;
+      }
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(BX, BY, sw, sh); ctx.clip();
+    ctx.lineCap = 'round';
+    for (bk = 0; bk < 10; bk++) {
+      ctx.beginPath();
+      for (j = 0; j < L; j++) {
+        for (i = 0; i < L; i++) {
+          p = j * L + i;
+          x = i + 0.5 * j; x -= L * Math.floor(x / L);
+          y = j * ROW;
+          for (k = 0; k < 3; k++) {
+            if (BK[3 * p + k] !== bk) continue;
+            x1 = x + EX[k]; y1 = y + EY[k];
+            seg(x, y, x1, y1);
+            if (j === L - 1 && k > 0) {          // the bottom row joins the top row, half a width along
+              xt = x - L / 2; if (xt < 0) xt += L;
+              seg(xt, y - L * ROW, xt + EX[k], y1 - L * ROW);
+            }
+          }
+        }
+      }
+      if (bk < 8) { ctx.strokeStyle = PAL[bk]; ctx.lineWidth = Math.max(1, cell * (bk < 5 ? 0.1 : 0.16)); ctx.globalAlpha = 1; }
+      else { ctx.strokeStyle = '#ff7a5c'; ctx.lineWidth = Math.max(1.5, cell * 0.22); ctx.globalAlpha = bk === 8 ? 1 : 0.45; }
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(235, 232, 223, .22)'; ctx.lineWidth = 1;
+    ctx.strokeRect(BX - 1.5, BY - 1.5, sw + 3, sh + 3);
+  }
+
+  // ───────── instruments ─────────
+  var oTick = document.getElementById('oTick'), oQ = document.getElementById('oQ'), oSeed = document.getElementById('oSeed');
+  var oTorn = document.getElementById('oTorn'), oRate = document.getElementById('oRate'), oBurst = document.getElementById('oBurst');
+  var oTm = document.getElementById('oTm'), oTh = document.getElementById('oTh'), oTears = document.getElementById('oTears');
+  var seedIn = document.getElementById('seedIn');
+  var spark = document.getElementById('spark'), sctx = spark.getContext('2d');
+  function fmt(v) { return v.toLocaleString('en-US'); }
+  function updateUI() {
+    var i, b, torn = 0, nw = 0, ts = 0, tm = 0;
+    for (b = 0; b < NL; b++) {
+      if (BR[b] !== 0) torn++;
+      else { ts += TEN[b]; nw++; if (TEN[b] > tm) tm = TEN[b]; }
+    }
+    oTick.textContent = fmt(tick);
+    oQ.textContent = fmt(tears);
+    oTorn.textContent = fmt(torn);
+    oRate.textContent = fmt(lastWin);
+    oBurst.textContent = fmt(bmax);
+    oTm.textContent = fmt(Math.round(nw ? ts / nw : 0));
+    oTh.textContent = fmt(Math.round(tm));
+    oTears.textContent = fmt(tears);
+    var w = spark.width, h = spark.height, n = Math.min(hn, HIST), bw = w / HIST, yv;
+    sctx.clearRect(0, 0, w, h);
+    if (n >= 2) {
+      sctx.lineWidth = 2; sctx.lineJoin = 'round';
+      sctx.strokeStyle = '#f2c66d';
+      sctx.beginPath();
+      for (i = 0; i < n; i++) {
+        yv = hist[(hn - n + i) % HIST] / 3000; if (yv > 1) yv = 1;
+        yv = h - 2 - (h - 4) * yv;
+        if (i === 0) sctx.moveTo((HIST - n + i + 0.5) * bw, yv); else sctx.lineTo((HIST - n + i + 0.5) * bw, yv);
+      }
+      sctx.stroke();
+    }
+  }
+
+  // ───────── running ─────────
+  var running = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var speed = 1, frame = 0, acc = 0;
+  var bPlay = document.getElementById('bPlay');
+
+  function setRunning(v) { running = v; bPlay.textContent = v ? 'Pause' : 'Run'; }
+  function setSpeed(v) {
+    speed = v;
+    var bs = document.querySelectorAll('[data-speed]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(Number(bs[i].dataset.speed) === v));
+  }
+  function loop() {
+    if (running) {
+      acc += speed / FRAMES;
+      var moved = false;
+      while (acc >= 1) { step(); acc -= 1; moved = true; }
+      if (moved) draw();
+      if (++frame % 10 === 0) updateUI();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function cleanSeed(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12); }
+  function randomSeed() {
+    var s = '';
+    while (s.length < 6) s += Math.floor(Math.random() * 36).toString(36);
+    return s;
+  }
+  function begin(s) {
+    s = cleanSeed(s) || randomSeed();
+    birth(s);
+    acc = 0;
+    oSeed.textContent = s; seedIn.value = s;
+    try { if (location.hash !== '#u-' + s) location.hash = 'u-' + s; } catch (e) {}
+    draw();
+    updateUI();
+  }
+  function seedFromHash() {
+    var m = /^#u-([a-z0-9]{1,12})$/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+
+  bPlay.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('bStep').addEventListener('click', function () {
+    setRunning(false); step(); acc = 0; draw(); updateUI();
+  });
+  document.getElementById('bNew').addEventListener('click', function () { begin(randomSeed()); });
+  document.getElementById('seedForm').addEventListener('submit', function (e) {
+    e.preventDefault(); begin(seedIn.value); seedIn.blur();
+  });
+  var sb = document.querySelectorAll('[data-speed]');
+  for (var si = 0; si < sb.length; si++) sb[si].addEventListener('click', function () { setSpeed(Number(this.dataset.speed)); });
+  window.addEventListener('hashchange', function () {
+    var s = seedFromHash();
+    if (s && s !== seed) begin(s);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); setRunning(!running); }
+  });
+
+  // laws panel (folded on narrow screens)
+  var laws = document.getElementById('laws'), lawsToggle = document.getElementById('lawsToggle');
+  function setLaws(open) { laws.hidden = !open; lawsToggle.setAttribute('aria-expanded', String(open)); lawsToggle.textContent = open ? 'Close' : 'Laws'; }
+  lawsToggle.addEventListener('click', function () { setLaws(laws.hidden); });
+  var narrow = window.matchMedia ? window.matchMedia('(max-width: 860px)') : null;
+  setLaws(!(narrow && narrow.matches));
+  if (narrow && narrow.addEventListener) narrow.addEventListener('change', function (e) { setLaws(!e.matches); });
+
+  setSpeed(1);
+  setRunning(running);
+  begin(seedFromHash());
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
